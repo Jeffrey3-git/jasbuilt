@@ -1,34 +1,78 @@
 // ==========================================================================
 // JASBuilt Design Tokens
 // ==========================================================================
+// One signature look: a blue -> cyan gradient lifted from the JASBuilt mark
+// (blue diamond, cyan "J"). Green is kept only for upvotes; red only for
+// destructive/error states. Everything else is neutral.
 
-// Color Palette
-$color-bg-dark: #0a0f1d;       // Deep space nebula background
-$color-surface-dark: #12192c;  // Circuit-board/Card containers
-$color-surface-alt: #161b25;   // Elevated surfaces (modals, leaderboard rows)
-$color-border-dark: #1e294b;   // Deep indigo lines
-$color-border-alt: #242b3a;    // Lighter border, used on surface-alt
-$color-text-main: #f8fafc;     // Clean, crisp white text
-$color-text-muted: #94a3b8;    // Accessible slate gray for descriptions
-$color-text-dim: #64748b;      // Tertiary text (timestamps, secondary metadata)
+// Surfaces
+$color-bg-dark: #05070d;       // Near-black with a blue tint
+$color-surface-dark: #0b101b;  // Cards
+$color-surface-alt: #0f1522;   // Elevated surfaces (modals, leaderboard rows)
+$color-border-dark: #1a2235;   // Hairlines on bg / cards
+$color-border-alt: #222b40;    // Slightly stronger, used on surface-alt
 
-// Accents — derived from the JASBuilt mark (blue diamond, cyan "J")
-$color-primary: #3b82f6;        // Brand blue — links, borders, default interactive states
-$color-primary-hover: #2563eb;
-$color-accent-cyan: #22d3ee;    // Signature highlight — informational badges only
-$color-cta: #ff6a00;            // Warm call-to-action — reserved for primary actions (Ship, Sign In)
-$color-cta-hover: #e55f00;
-$color-accent-green: #10b981;   // For upvotes and growth states
-$color-accent-gold: #f59e0b;    // Representing GH talent and excellence
-$color-danger: #ef4444;         // Destructive actions and error states
+// Text
+$color-text-main: #f1f5f9;
+$color-text-muted: #94a3b8;
+$color-text-dim: #7c8ba1;   // Tertiary text; passes WCAG AA on the page background
+
+// Brand
+$color-primary: #3b82f6;        // Brand blue — links, focus, interactive states
+$color-primary-hover: #60a5fa;  // Lighter on hover reads better on dark backgrounds
+$color-accent-cyan: #22d3ee;    // Second stop of the brand gradient
+$color-on-brand: #031021;       // Text that sits on the brand gradient
+$gradient-brand: linear-gradient(135deg, #3b82f6 0%, #22d3ee 100%);
+$gradient-brand-text: linear-gradient(100deg, #60a5fa 0%, #22d3ee 55%, #a5f3fc 100%);
+
+// Kept as aliases so older rules compile; primary actions now use the gradient.
+$color-cta: $color-primary;
+$color-cta-hover: $color-primary-hover;
+$color-accent-warm: #ff6a00;    // Logo's orange glow — decorative backgrounds only
+
+// Semantic
+$color-accent-green: #10b981;   // Upvotes and growth states
+$color-accent-gold: #f59e0b;    // Leaderboard podium only
+$color-danger: #ef4444;
 
 // Typography
+$font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
 $font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-$font-mono: 'Fira Code', monospace;
+$font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
 
-// Layout & Animation Constraints
-$radius-sm: 6px;
-$radius-md: 12px;
+// Layout & Animation
+$nav-height: 76px; // Floating navbar plus its offset from the top
+$radius-sm: 8px;
+$radius-md: 14px;
 $radius-lg: 20px;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 $transition-smooth: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 $shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+$shadow-glow: 0 0 0 1px rgba($color-primary, 0.35), 0 8px 30px -6px rgba($color-accent-cyan, 0.35);
+
+// Primary action button: gradient fill, dark text, soft glow on hover.
+@mixin btn-brand {
+  background: $gradient-brand;
+  color: $color-on-brand;
+  font-weight: 700;
+  border: none;
+  transition: transform 0.2s $ease-out, box-shadow 0.2s $ease-out, filter 0.2s ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px -6px rgba($color-accent-cyan, 0.55);
+    filter: brightness(1.08);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0) scale(0.98);
+  }
+}
+
+// Gradient-filled text.
+@mixin text-gradient {
+  background: $gradient-brand-text;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

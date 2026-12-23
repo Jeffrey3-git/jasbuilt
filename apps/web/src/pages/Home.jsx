@@ -1,246 +1,233 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Rocket, MessageCircle, SearchX, Sparkles, MessageSquareText } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { Rocket, Search, MessageSquareText, ChevronDown } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { GH_SCHOOLS, TECH_TAGS } from '@shared/index';
-import { UpvoteButton } from '../components/ui/UpvoteButton';
+import { apiGet } from '../lib/api';
+import { Hero } from '../components/home/Hero';
+import { PageHeader } from '../components/layout/PageHeader';
+import { ProjectCard, gridVariants } from '../components/projects/ProjectCard';
+import { SkeletonGrid } from '../components/ui/Skeleton';
+import { StatusState, RequestError } from '../components/ui/StatusState';
 
 export const Home = () => {
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
+  const { isAuthenticated, user, token } = useAuth();
+  usePageTitle(isAuthenticated ? 'Feed' : 'Ship your project. Get it seen.');
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  // Unfiltered snapshot for the landing hero's stats and showcase (null until loaded).
+  const [allProjects, setAllProjects] = useState(null);
 
-  // Filtering States
+  // Filtering states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSchool, setSelectedSchool] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
   const [seekingFeedbackOnly, setSeekingFeedbackOnly] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const retry = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchProjects = async () => {
       setLoading(true);
+      setError(null);
+
+      const queryParams = new URLSearchParams();
+      if (selectedSchool) queryParams.append('school', selectedSchool);
+      if (selectedTag) queryParams.append('tag', selectedTag);
+      if (seekingFeedbackOnly) queryParams.append('seekingFeedback', 'true');
 
       try {
-        const queryParams = new URLSearchParams();
+        const result = await apiGet(`/api/projects?${queryParams.toString()}`, {
+          signal: controller.signal,
+          token,
+        });
 
-        if (selectedSchool) queryParams.append('school', selectedSchool);
-        if (selectedTag) queryParams.append('tag', selectedTag);
-        if (seekingFeedbackOnly) queryParams.append('seekingFeedback', 'true');
-
-        const response = await fetch(
-          `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/projects?${queryParams.toString()}`
-        );
-
-        const data = await response.json();
-
-        if (response.ok) {
-          setProjects(data);
+        if (result.ok) {
+          setProjects(result.data);
+          if (!selectedSchool && !selectedTag && !seekingFeedbackOnly) {
+            setAllProjects(result.data);
+          }
+        } else {
+          setError(result);
         }
-      } catch (error) {
-        console.error('Failed fetching ecosystem stream:', error);
-      } finally {
         setLoading(false);
+      } catch {
+        // Aborted because the filters changed; the next request takes over.
       }
     };
 
     fetchProjects();
-  }, [selectedSchool, selectedTag, seekingFeedbackOnly]);
+    return () => controller.abort();
+  }, [selectedSchool, selectedTag, seekingFeedbackOnly, reloadKey, token]);
 
   // Client-side instant search
   const filteredProjects = projects.filter((project) => {
     if (!searchQuery.trim()) return true;
 
-    const query = searchQuery.toLowerCase();
+    const query = searchQuery.toLowerCase().replace(/^@/, '');
 
     return (
       project.title?.toLowerCase().includes(query) ||
       project.description?.toLowerCase().includes(query) ||
-      project.author?.username?.toLowerCase().includes(query)
+      project.author?.username?.toLowerCase().includes(query) ||
+      project.tags?.some((tag) => tag.toLowerCase().includes(query))
     );
   });
 
-  return (
-    <div className="home-feed-container">
-      {/* Hero Header Area */}
-      <header className="feed-hero">
-        <div className="hero-content">
-          <span className="badge">Ecosystem Feed</span>
-          <h1>The Product Hunt for Ghanaian Student Devs</h1>
-          <p>
-            Discover, explore, and support software applications being built
-            across local universities.
-          </p>
-        </div>
+  const hasFilters = Boolean(selectedSchool || selectedTag || seekingFeedbackOnly || searchQuery);
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedSchool('');
+    setSelectedTag('');
+    setSeekingFeedbackOnly(false);
+  };
 
-        {isAuthenticated && (
-          <Link to="/submit" className="btn-ship">
-            <span>Ship Something</span>
-            <Rocket size={16} strokeWidth={2.25} />
-          </Link>
-        )}
-      </header>
+  const renderFeed = () => {
+    if (loading) return <SkeletonGrid />;
 
-      {/* Filter Control Board */}
-      <section className="filter-bar">
-        <div className="filter-group search-group">
-          <label>Search Projects</label>
-          <input
-            type="text"
-            placeholder="Search projects, features, or developers..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="search-input"
-          />
-        </div>
+    if (error) return <RequestError error={error} onRetry={retry} />;
 
-        <div className="filter-group">
-          <label>Filter Institution</label>
-          <select
-            value={selectedSchool}
-            onChange={(e) => setSelectedSchool(e.target.value)}
-          >
-            <option value="">All Schools</option>
-
-            {GH_SCHOOLS.map((school) => (
-              <option key={school.id} value={school.id}>
-                {school.id} — {school.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="filter-group">
-          <label>Filter Tech Stack</label>
-          <select
-            value={selectedTag}
-            onChange={(e) => setSelectedTag(e.target.value)}
-          >
-            <option value="">All Technologies</option>
-
-            {TECH_TAGS.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <label className="feedback-filter-toggle">
-          <input
-            type="checkbox"
-            checked={seekingFeedbackOnly}
-            onChange={(e) => setSeekingFeedbackOnly(e.target.checked)}
-          />
-          <MessageSquareText size={14} strokeWidth={2.25} />
-          Seeking Feedback
-        </label>
-      </section>
-
-      {/* Projects Grid Execution */}
-      {loading ? (
-        <div className="feed-status-wrapper">
-          <div className="spinner"></div>
-          <p>Loading the latest builds...</p>
-        </div>
-      ) : projects.length === 0 ? (
-        <div className="feed-status-wrapper empty-state">
-          <Sparkles size={28} strokeWidth={1.75} className="empty-state-icon" />
-          <h3>No builds shipped here yet</h3>
-          <p>Be the first to break the ice for this tech category!</p>
-
-          {!isAuthenticated && (
-            <Link to="/auth" className="btn-text-link">
-              Create an account to get started
-            </Link>
-          )}
-        </div>
-      ) : filteredProjects.length === 0 ? (
-        <div className="feed-status-wrapper empty-state">
-          <SearchX size={28} strokeWidth={1.75} className="empty-state-icon" />
-          <h3>No matching projects found</h3>
-          <p>Try a different search term.</p>
-        </div>
+    if (projects.length === 0) {
+      return hasFilters ? (
+        <StatusState
+          code="0"
+          title="Nothing matches those filters"
+          message="No builds from this campus or stack yet. Try widening the search."
+        >
+          <button type="button" className="btn-ghost" onClick={clearFilters}>
+            Clear filters
+          </button>
+        </StatusState>
       ) : (
-        <main className="projects-grid">
-          {filteredProjects.map((project) => (
-            <article
-              key={project.id}
-              className="project-card"
-              onClick={() => navigate(`/projects/${project.id}`)}
-              style={{ cursor: 'pointer' }}
+        <StatusState
+          code="0"
+          title="The feed is empty"
+          message="No one has shipped yet. Push the first build and set the bar."
+        >
+          <Link to={isAuthenticated ? '/submit' : '/auth'} className="btn-brand">
+            <Rocket size={16} strokeWidth={2.25} />
+            {isAuthenticated ? 'Ship the first build' : 'Create an account'}
+          </Link>
+        </StatusState>
+      );
+    }
+
+    if (filteredProjects.length === 0) {
+      return (
+        <StatusState
+          code="?"
+          title={`No results for "${searchQuery}"`}
+          message="Try a project name, a stack like React, or a @username."
+        >
+          <button type="button" className="btn-ghost" onClick={() => setSearchQuery('')}>
+            Clear search
+          </button>
+        </StatusState>
+      );
+    }
+
+    return (
+      <motion.main
+        className="projects-grid"
+        variants={gridVariants}
+        initial="hidden"
+        animate="show"
+        key={`${selectedSchool}|${selectedTag}|${seekingFeedbackOnly}`}
+      >
+        {filteredProjects.map((project) => (
+          <ProjectCard key={project.id} project={project} />
+        ))}
+      </motion.main>
+    );
+  };
+
+  return (
+    <>
+      {!isAuthenticated && <Hero projects={allProjects} />}
+
+      <div className="home-feed-container">
+        {isAuthenticated ? (
+          <PageHeader
+            command="~/feed"
+            title={`What's shipping, ${user?.name?.split(' ')[0] || user?.username || 'builder'}?`}
+            subtitle="Fresh builds from student devs across Ghana's campuses. Upvote what impresses you, review what asks for it."
+            actions={
+              <Link to="/submit" className="btn-brand btn-lg">
+                <Rocket size={16} strokeWidth={2.25} />
+                Ship a build
+              </Link>
+            }
+          />
+        ) : (
+          <h2 className="section-label">
+            <span>// latest builds</span>
+          </h2>
+        )}
+
+        {/* Filter toolbar */}
+        <section className="filter-bar" id="feed" aria-label="Filter projects">
+          <label className="filter-search">
+            <Search size={16} strokeWidth={2.25} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search projects"
+              placeholder="Search builds, stacks, or @devs"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </label>
+
+          <div className="filter-select">
+            <select
+              aria-label="Filter by institution"
+              value={selectedSchool}
+              onChange={(e) => setSelectedSchool(e.target.value)}
             >
-              <div className="card-image-wrapper">
-                <img
-                  src={project.imageUrl}
-                  alt={`${project.title} screenshot`}
-                  loading="lazy"
-                />
-                <span className="school-badge">
-                  {project.author.school}
-                </span>
-              </div>
+              <option value="">All campuses</option>
+              {GH_SCHOOLS.map((school) => (
+                <option key={school.id} value={school.id}>
+                  {school.id} — {school.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} aria-hidden="true" />
+          </div>
 
-              <div className="card-body">
-                <div className="card-header">
-                  <div className="card-title-row">
-                    <h3>{project.title}</h3>
-                    {project.feedbackRequest && (
-                      <span className="feedback-request-badge">
-                        <MessageSquareText size={12} strokeWidth={2.25} />
-                        Seeking feedback
-                      </span>
-                    )}
-                  </div>
-                  <p className="author-tag">
-                    by @{project.author.username}
-                  </p>
-                </div>
+          <div className="filter-select">
+            <select
+              aria-label="Filter by tech stack"
+              value={selectedTag}
+              onChange={(e) => setSelectedTag(e.target.value)}
+            >
+              <option value="">Any stack</option>
+              {TECH_TAGS.map((tag) => (
+                <option key={tag} value={tag}>
+                  {tag}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} aria-hidden="true" />
+          </div>
 
-                <p className="card-description">
-                  {project.description}
-                </p>
+          <label className={`filter-chip ${seekingFeedbackOnly ? 'active' : ''}`}>
+            <input
+              type="checkbox"
+              checked={seekingFeedbackOnly}
+              onChange={(e) => setSeekingFeedbackOnly(e.target.checked)}
+            />
+            <MessageSquareText size={14} strokeWidth={2.25} />
+            Wants feedback
+          </label>
+        </section>
 
-                <div className="card-tags">
-                  {project.tags.map((tag) => (
-                    <span key={tag} className="tech-tag">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-
-                <div
-                  className="card-footer"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="stats-group">
-                    <UpvoteButton
-                      projectId={project.id}
-                      initialCount={project._count.upvotes}
-                      initialHasUpvoted={project.upvotes?.length > 0}
-                    />
-
-                    <span className="stat-pill comment-pill">
-                      <MessageCircle size={14} strokeWidth={2.25} />
-                      {project._count.comments}
-                    </span>
-                  </div>
-
-                  <a
-                    href={project.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-github-link"
-                  >
-                    View Code ↗
-                  </a>
-                </div>
-              </div>
-            </article>
-          ))}
-        </main>
-      )}
-    </div>
+        {renderFeed()}
+      </div>
+    </>
   );
 };

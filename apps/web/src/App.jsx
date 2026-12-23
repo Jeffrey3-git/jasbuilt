@@ -1,66 +1,36 @@
-import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
-import { Trophy, Menu, X } from 'lucide-react';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
+import { ToastProvider } from './hooks/useToast';
 
 import { Home } from './pages/Home';
-import { Auth } from './pages/Auth';
-import { Submit } from './pages/Submit';
-import { Profile } from './pages/Profile';
-import { Leaderboard } from './pages/Leaderboard';
-import { ProjectDetail } from './pages/ProjectDetail';
+import { Navbar } from './components/layout/Navbar';
+import { LoadingState } from './components/ui/StatusState';
 import { Footer } from './components/layout/Footer';
 
-const GlobalNavigationBar = () => {
-  const { isAuthenticated, user, logoutSession } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = () => setMenuOpen(false);
+// Loaded on demand so the first visit only downloads the feed.
+const loadPages = {
+  auth: () => import('./pages/Auth'),
+  submit: () => import('./pages/Submit'),
+  profile: () => import('./pages/Profile'),
+  leaderboard: () => import('./pages/Leaderboard'),
+  project: () => import('./pages/ProjectDetail'),
+};
+const Auth = lazy(() => loadPages.auth().then((m) => ({ default: m.Auth })));
+const Submit = lazy(() => loadPages.submit().then((m) => ({ default: m.Submit })));
+const Profile = lazy(() => loadPages.profile().then((m) => ({ default: m.Profile })));
+const Leaderboard = lazy(() => loadPages.leaderboard().then((m) => ({ default: m.Leaderboard })));
+const ProjectDetail = lazy(() => loadPages.project().then((m) => ({ default: m.ProjectDetail })));
 
-  return (
-    <nav className="global-navbar">
-      <div className="nav-brand">
-        <Link to="/" onClick={closeMenu}>
-          <img src="/favicon.svg" alt="" width="24" height="24" />
-          JASBuilt
-        </Link>
-      </div>
-
-      <div className="nav-right">
-        <div className={`nav-links ${menuOpen ? 'open' : ''}`}>
-          <Link to="/" className="nav-link" onClick={closeMenu}>Feed</Link>
-          <Link to="/leaderboard" className="nav-link-accent" onClick={closeMenu}>
-            <Trophy size={15} strokeWidth={2.25} />
-            Leaderboard
-          </Link>
-
-          {isAuthenticated && (
-            <Link to={`/profile/${user?.username}`} className="nav-username" onClick={closeMenu}>
-              @{user?.username}
-            </Link>
-          )}
-        </div>
-
-        {isAuthenticated ? (
-          <button onClick={() => { logoutSession(); closeMenu(); }} className="btn-logout">
-            Sign Out
-          </button>
-        ) : (
-          <Link to="/auth" className="btn-signin" onClick={closeMenu}>
-            Sign In
-          </Link>
-        )}
-
-        <button
-          className="nav-menu-toggle"
-          onClick={() => setMenuOpen((open) => !open)}
-          aria-label="Toggle navigation menu"
-          aria-expanded={menuOpen}
-        >
-          {menuOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
-      </div>
-    </nav>
-  );
+// Fetch the other pages once the first has settled, so navigation stays instant.
+const usePreloadPages = () => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      Object.values(loadPages).forEach((load) => load().catch(() => {}));
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, []);
 };
 
 const ProtectedRoute = ({ children }) => {
@@ -71,54 +41,71 @@ const ProtectedRoute = ({ children }) => {
     : <Navigate to="/auth" replace />;
 };
 
-function App() {
+const pageTransition = {
+  initial: { opacity: 0, y: 14 },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } },
+  exit: { opacity: 0, y: -8, transition: { duration: 0.18, ease: 'easeIn' } },
+};
+
+// Old page fades out, then the new one fades in, then we reset scroll.
+const AnimatedRoutes = () => {
+  const location = useLocation();
+
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <div className="app-shell">
-          <GlobalNavigationBar />
+    <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
+      <motion.div
+        key={location.pathname}
+        className="page-transition"
+        variants={pageTransition}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+      >
+        <Suspense fallback={<LoadingState label="loading page" />}>
+          <Routes location={location}>
+            <Route path="/" element={<Home />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route
+              path="/submit"
+              element={
+                <ProtectedRoute>
+                  <Submit />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/profile/:username" element={<Profile />} />
+            <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/projects/:id" element={<ProjectDetail />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
 
-          <div className="app-content">
-            <Routes>
-              <Route path="/" element={<Home />} />
+function App() {
+  usePreloadPages();
 
-              <Route path="/auth" element={<Auth />} />
+  return (
+    // The CSS reduced-motion rule can't reach JS-driven animations; this does.
+    <MotionConfig reducedMotion="user">
+      <AuthProvider>
+        <ToastProvider>
+          <BrowserRouter>
+            <div className="app-shell">
+              <Navbar />
 
-              <Route
-                path="/submit"
-                element={
-                  <ProtectedRoute>
-                    <Submit />
-                  </ProtectedRoute>
-                }
-              />
+              <div className="app-content">
+                <AnimatedRoutes />
+              </div>
 
-              <Route
-                path="/profile/:username"
-                element={<Profile />}
-              />
-
-              <Route
-                path="/leaderboard"
-                element={<Leaderboard />}
-              />
-
-              <Route
-                path="/projects/:id"
-                element={<ProjectDetail />}
-              />
-
-              <Route
-                path="*"
-                element={<Navigate to="/" replace />}
-              />
-            </Routes>
-          </div>
-
-          <Footer />
-        </div>
-      </BrowserRouter>
-    </AuthProvider>
+              <Footer />
+            </div>
+          </BrowserRouter>
+        </ToastProvider>
+      </AuthProvider>
+    </MotionConfig>
   );
 }
 

@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { Rocket } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { TECH_TAGS } from '@shared/index';
 
 export const Submit = () => {
   const navigate = useNavigate();
   const { token, user } = useAuth();
+  const toast = useToast();
+  usePageTitle('Ship a build');
   
   const [formData, setFormData] = useState({
     title: '',
@@ -68,33 +73,40 @@ export const Submit = () => {
       if (!response.ok) throw new Error(data.message || 'Failed to submit project.');
 
       setSuccess(true);
-      setTimeout(() => navigate('/'), 1500);
+      toast.success(`"${formData.title}" is live on the feed.`, { title: 'Shipped 🚀' });
+      setTimeout(() => navigate(data?.project?.id ? `/projects/${data.project.id}` : '/'), 900);
     } catch (err) {
-      setError(err.message);
+      setError(err.message === 'Failed to fetch' ? 'Could not reach the server. Try again in a few seconds.' : err.message);
       setSubmitting(false);
     }
   };
 
   return (
     <div className="submit-container">
-      <form onSubmit={handleSubmit} className="submit-card">
-        <h2>
-          Ship Your Build
-          <Rocket size={20} strokeWidth={2.25} />
-        </h2>
-        <p>Showcase your project to student developers across Ghana.</p>
-        
+      <motion.form
+        onSubmit={handleSubmit}
+        className="submit-card"
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <p className="page-command">
+          <span className="page-command-prompt">$</span> jasbuilt ship ./my-project
+        </p>
+        <h2>Ship a build</h2>
+        <p className="submit-sub">Screenshot, repo link, stack. Tell reviewers what to look at and the community does the rest.</p>
+
         {user?.school && (
           <div className="school-indicator">
-            Publishing as a student of: <strong>{user.school}</strong>
+            Publishing as <strong>@{user.username}</strong> from <strong>{user.school}</strong>
           </div>
         )}
 
-        {success && <div className="success-banner">Build shipped successfully! Taking you to the feed…</div>}
+        {success && <div className="success-banner">Shipped! Opening your project page…</div>}
         {error && <div className="error-banner">{error}</div>}
 
         <div className="form-group">
-          <label>Project Title</label>
+          <label>Project name</label>
           <input type="text" name="title" required value={formData.title} onChange={handleInputChange} placeholder="e.g., JASBOT" />
         </div>
 
@@ -105,22 +117,22 @@ export const Submit = () => {
 
         <div className="form-row">
           <div className="form-group">
-            <label>GitHub Repository URL</label>
+            <label>Repository URL</label>
             <input type="url" name="githubUrl" required value={formData.githubUrl} onChange={handleInputChange} placeholder="https://github.com/..." />
           </div>
           <div className="form-group">
-            <label>Live Demo URL (Optional)</label>
+            <label>Live demo <span className="optional">optional</span></label>
             <input type="url" name="liveUrl" value={formData.liveUrl} onChange={handleInputChange} placeholder="https://..." />
           </div>
         </div>
 
         <div className="form-group">
-          <label>Project Screenshot (16:9 Aspect Ratio recommended)</label>
+          <label>Screenshot <span className="optional">16:9 works best</span></label>
           <input type="file" accept="image/*" required onChange={handleFileChange} className="file-input" />
         </div>
 
         <div className="form-group">
-          <label>Select Technology Stack Tags</label>
+          <label>Tech stack <span className="optional">pick at least one</span></label>
           <div className="tags-grid">
             {TECH_TAGS.map(tag => (
               <button type="button" key={tag} className={`tag-chip ${selectedTags.includes(tag) ? 'active' : ''}`} onClick={() => handleTagToggle(tag)}>
@@ -131,7 +143,7 @@ export const Submit = () => {
         </div>
 
         <div className="form-group">
-          <label>Looking for Feedback? (Optional)</label>
+          <label>What should reviewers look at? <span className="optional">optional</span></label>
           <textarea
             name="feedbackRequest"
             value={formData.feedbackRequest}
@@ -142,9 +154,19 @@ export const Submit = () => {
         </div>
 
         <button type="submit" disabled={submitting} className="btn-submit">
-          {submitting ? 'Uploading to Hub...' : 'Publish Project'}
+          {submitting ? (
+            <>
+              <span className="btn-spinner" aria-hidden="true" />
+              Uploading…
+            </>
+          ) : (
+            <>
+              <Rocket size={17} strokeWidth={2.25} />
+              Ship it
+            </>
+          )}
         </button>
-      </form>
+      </motion.form>
     </div>
   );
 };

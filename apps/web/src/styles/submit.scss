@@ -1,34 +1,51 @@
 @import 'tokens';
 
 .submit-container {
-  min-height: 100vh;
-  padding: 4rem 2rem;
+  padding: 3rem 2rem 5rem;
   display: flex;
   justify-content: center;
-  background: $color-bg-dark;
+
+  @media (max-width: 640px) {
+    padding: 2rem 1rem 4rem;
+  }
 
   .submit-card {
     width: 100%;
     max-width: 680px;
-    background: $color-surface-dark;
-    border: 1px solid $color-border-dark;
-    border-radius: $radius-md;
+    background: linear-gradient(180deg, rgba(#ffffff, 0.035), rgba(#ffffff, 0.012));
+    border: 1px solid rgba(#ffffff, 0.07);
+    border-radius: $radius-lg;
     padding: 3rem;
+    box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+
+    @media (max-width: 640px) {
+      padding: 2rem 1.25rem;
+    }
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
 
+    .page-command { margin-bottom: -0.75rem; }
+
     h2 {
-      font-size: 1.8rem;
+      font-size: clamp(1.8rem, 4vw, 2.4rem);
+      letter-spacing: -0.035em;
       color: $color-text-main;
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
     }
-    p { color: $color-text-muted; font-size: 0.95rem; margin-top: -1rem; }
+
+    .submit-sub { color: $color-text-muted; font-size: 0.98rem; line-height: 1.6; margin-top: -0.9rem; }
+
+    .optional {
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 500;
+      color: $color-text-dim;
+      margin-left: 0.4rem;
+    }
 
     .school-indicator {
-      background: $color-border-dark;
+      background: rgba(#ffffff, 0.04);
+      border: 1px solid rgba(#ffffff, 0.06);
       padding: 10px 15px;
       border-radius: $radius-sm;
       margin-bottom: 20px;
@@ -65,16 +82,19 @@
 
       label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: $color-text-muted; font-weight: 600; }
       input, textarea {
-        background: $color-bg-dark;
-        border: 1px solid $color-border-dark;
+        background: rgba($color-bg-dark, 0.6);
+        border: 1px solid rgba(#ffffff, 0.08);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
         color: $color-text-main;
         padding: 0.8rem 1rem;
         border-radius: $radius-sm;
         font-family: inherit;
         font-size: 0.95rem;
         
-        &:focus { outline: none; border-color: $color-primary; }
+        &:focus { outline: none; border-color: rgba($color-accent-cyan, 0.55); box-shadow: 0 0 0 4px rgba($color-accent-cyan, 0.08); }
       }
+
+      textarea { resize: vertical; line-height: 1.55; }
     }
 
     .form-row {
@@ -90,10 +110,7 @@
       flex-wrap: wrap;
       gap: 10px;
       margin-top: 10px;
-      background: $color-bg-dark;
-      padding: 1rem;
-      border-radius: $radius-sm;
-      border: 1px solid $color-border-dark;
+      padding: 0;
 
       .tag-chip {
         padding: 6px 12px;
@@ -108,7 +125,7 @@
         &:hover { border-color: $color-primary; }
 
         &.active {
-          background: $color-primary;
+          background: rgba($color-primary, 0.15);
           border-color: $color-primary;
           color: $color-text-main;
         }
@@ -116,16 +133,15 @@
     }
 
     .btn-submit {
-      background: $color-primary;
-      color: $color-text-main;
-      font-weight: 600;
+      @include btn-brand;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
       padding: 1rem;
       border-radius: $radius-sm;
       font-size: 1rem;
-      transition: $transition-smooth;
       margin-top: 1rem;
-
-      &:hover:not(:disabled) { background: $color-primary-hover; }
       &:disabled { opacity: 0.5; cursor: not-allowed; }
     }
   }

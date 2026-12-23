@@ -1,14 +1,21 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'motion/react';
+import { ArrowRight } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
+import { usePageTitle } from '../hooks/usePageTitle';
+import { TechBackdrop } from '../components/ui/TechBackdrop';
 import { GH_SCHOOLS } from '@shared/index';
 import { AUTHOR } from '../config/author';
 
 export const Auth = ({ isRegisterMode = false }) => {
   const navigate = useNavigate();
   const { loginSession } = useAuth();
-  
+  const toast = useToast();
+
   const [isRegister, setIsRegister] = useState(isRegisterMode);
+  usePageTitle(isRegister ? 'Create account' : 'Sign in');
 
   const [formData, setFormData] = useState({
     email: '',
@@ -44,17 +51,20 @@ export const Auth = ({ isRegisterMode = false }) => {
         body: JSON.stringify(payload),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.message || 'Authentication lifecycle failed.');
+        throw new Error(data.message || 'Sign-in failed. Please try again.');
       }
 
-      // Commit session to context mapping
       loginSession(data.user, data.token);
-      navigate('/'); // Redirect straight to the home project feed
+      toast.success(
+        isRegister ? 'Your account is live. Time to ship something.' : 'Good to see you again.',
+        { title: isRegister ? `Welcome, @${data.user?.username}` : `Welcome back, @${data.user?.username}` }
+      );
+      navigate('/');
     } catch (err) {
-      setError(err.message);
+      setError(err.message === 'Failed to fetch' ? 'Could not reach the server. It may be waking up, so try again in a few seconds.' : err.message);
     } finally {
       setSubmitting(false);
     }
@@ -62,13 +72,34 @@ export const Auth = ({ isRegisterMode = false }) => {
 
   return (
     <div className="auth-container">
-      <div className="auth-card">
+      <TechBackdrop />
+      <motion.div
+        className="auth-card"
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      >
         <div className="auth-header">
-          <h2>{isRegister ? 'Join JASBuilt' : 'Welcome Back'}</h2>
-          <p>{isRegister ? 'Showcase your builds to the GH dev community' : 'See what Ghanaian student devs are shipping today'}</p>
+          <p className="page-command">
+            <span className="page-command-prompt">$</span> jasbuilt {isRegister ? 'register' : 'login'}
+          </p>
+          <h2>{isRegister ? 'Create your dev account' : 'Welcome back, builder'}</h2>
+          <p>{isRegister ? 'Put your projects in front of student devs across Ghana.' : "Pick up where you left off. See what's shipping today."}</p>
         </div>
 
-        {error && <div className="auth-error-banner">{error}</div>}
+        <AnimatePresence>
+          {error && (
+            <motion.div
+              className="auth-error-banner"
+              role="alert"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+            >
+              {error}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <form onSubmit={handleSubmit} className="auth-form">
           {isRegister && (
@@ -129,16 +160,30 @@ export const Auth = ({ isRegisterMode = false }) => {
           </div>
 
           <button type="submit" disabled={submitting} className="btn-primary">
-            {submitting ? 'Processing Gateway...' : isRegister ? 'Create Account' : 'Sign In'}
+            {submitting ? (
+              <>
+                <span className="btn-spinner" aria-hidden="true" />
+                {isRegister ? 'Creating account…' : 'Signing in…'}
+              </>
+            ) : (
+              <>
+                {isRegister ? 'Create account' : 'Sign in'}
+                <ArrowRight size={17} strokeWidth={2.5} />
+              </>
+            )}
           </button>
         </form>
 
         <div className="auth-footer">
-          <button type="button" onClick={() => setIsRegister(!isRegister)}>
-            {isRegister ? 'Already have an account? Log In' : "Don't have an account? Sign Up"}
+          <button type="button" onClick={() => { setIsRegister(!isRegister); setError(''); }}>
+            {isRegister ? (
+              <>Already have an account? <strong>Sign in</strong></>
+            ) : (
+              <>New here? <strong>Create an account</strong></>
+            )}
           </button>
         </div>
-      </div>
+      </motion.div>
 
       <div className="auth-credit">
         Built by {AUTHOR.name}

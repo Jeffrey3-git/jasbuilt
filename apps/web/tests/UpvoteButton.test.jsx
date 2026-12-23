@@ -66,6 +66,18 @@ describe('UpvoteButton', () => {
     await waitFor(() => expect(screen.getByText('5')).toBeInTheDocument()); // rolled back
   });
 
+  it('corrects the count when the server says the vote was already there', async () => {
+    localStorage.setItem('jasbuilt_token', 'fake-token');
+    localStorage.setItem('jasbuilt_user', JSON.stringify({ id: 'u1', username: 'jas' }));
+    fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ upvoted: false }) });
+
+    renderWithAuth(<UpvoteButton projectId="p1" initialCount={5} initialHasUpvoted={false} />);
+    fireEvent.click(await screen.findByRole('button'));
+
+    expect(await screen.findByText('4')).toBeInTheDocument();
+    expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('formats large counts with the shared formatter', async () => {
     localStorage.setItem('jasbuilt_token', 'fake-token');
     localStorage.setItem('jasbuilt_user', JSON.stringify({ id: 'u1', username: 'jas' }));

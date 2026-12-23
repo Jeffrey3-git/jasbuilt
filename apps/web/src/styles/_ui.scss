@@ -1,0 +1,463 @@
+@import 'tokens';
+
+// ==========================================================================
+// Shared UI: buttons, page scaffolding, status states, skeletons, toasts
+// ==========================================================================
+
+// ---- Buttons -------------------------------------------------------------
+
+.btn-brand {
+  @include btn-brand;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.25rem;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &.btn-lg {
+    padding: 0.85rem 1.5rem;
+    font-size: 1rem;
+  }
+
+  &.btn-sm {
+    padding: 0.45rem 0.95rem;
+    font-size: 0.85rem;
+  }
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid rgba(#ffffff, 0.12);
+  background: rgba(#ffffff, 0.03);
+  color: $color-text-main;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s $ease-out;
+
+  &:hover {
+    border-color: rgba($color-accent-cyan, 0.5);
+    background: rgba($color-accent-cyan, 0.06);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.btn-icon {
+  padding: 0;
+  width: 2.6rem;
+  height: 2.6rem;
+  flex-shrink: 0;
+}
+
+.btn-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid rgba($color-on-brand, 0.25);
+  border-top-color: $color-on-brand;
+  animation: ui-spin 0.7s linear infinite;
+}
+
+// ---- Page scaffolding ----------------------------------------------------
+
+.page-transition {
+  min-height: 100%;
+}
+
+.page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 3rem 2rem 5rem;
+
+  @media (max-width: 640px) {
+    padding: 2rem 1.25rem 4rem;
+  }
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 2rem;
+  margin-bottom: 2.5rem;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    margin: 0.6rem 0 0.75rem;
+    color: $color-text-main;
+  }
+
+  .page-subtitle {
+    color: $color-text-muted;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    max-width: 620px;
+  }
+}
+
+.page-command {
+  font-family: $font-mono;
+  font-size: 0.8rem;
+  color: $color-text-dim;
+  letter-spacing: 0;
+
+  .page-command-prompt {
+    color: $color-accent-cyan;
+    margin-right: 0.25rem;
+  }
+}
+
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  font-family: $font-mono;
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: $color-text-dim;
+
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(#ffffff, 0.08), transparent);
+  }
+
+  .section-count {
+    order: 1;
+    color: $color-accent-cyan;
+  }
+}
+
+// ---- Status states (loading / empty / error) -----------------------------
+
+.status-state {
+  min-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+  margin: 0 auto;
+  max-width: 520px;
+
+  .status-code {
+    position: relative;
+    isolation: isolate;
+    font-family: $font-mono;
+    font-weight: 600;
+    font-size: clamp(3.5rem, 10vw, 5.5rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    margin-bottom: 0.5rem;
+
+    span {
+      @include text-gradient;
+    }
+
+    // Subtle offset "glitch" copy behind the code.
+    &::before {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      color: rgba($color-accent-cyan, 0.18);
+      transform: translate(3px, 3px);
+      z-index: -1;
+      animation: ui-glitch 4s steps(1) infinite;
+    }
+  }
+
+  &.tone-danger .status-code {
+    span {
+      background: linear-gradient(100deg, #f87171, #fb923c);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    &::before {
+      color: rgba($color-danger, 0.2);
+    }
+  }
+
+  .status-icon {
+    color: $color-text-muted;
+  }
+
+  .status-title {
+    font-size: 1.5rem;
+    color: $color-text-main;
+  }
+
+  .status-message {
+    color: $color-text-muted;
+    line-height: 1.6;
+  }
+
+  .status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .status-command {
+    font-family: $font-mono;
+    font-size: 0.9rem;
+    color: $color-text-muted;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .status-prompt {
+    color: $color-accent-cyan;
+  }
+
+  .status-caret {
+    width: 0.55em;
+    height: 1.05em;
+    background: $color-accent-cyan;
+    animation: hero-blink 1s steps(1) infinite;
+  }
+
+  .status-hint {
+    font-size: 0.85rem;
+    color: $color-text-dim;
+    max-width: 360px;
+    line-height: 1.5;
+  }
+}
+
+// Three orbiting dots.
+.status-loader {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 1rem;
+  animation: ui-spin 1.6s linear infinite;
+
+  span {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: $gradient-brand;
+    box-shadow: 0 0 14px rgba($color-accent-cyan, 0.7);
+
+    &:nth-child(1) { top: 0; left: 50%; transform: translateX(-50%); }
+    &:nth-child(2) { bottom: 4px; left: 4px; opacity: 0.7; }
+    &:nth-child(3) { bottom: 4px; right: 4px; opacity: 0.4; }
+  }
+}
+
+// ---- Skeletons -----------------------------------------------------------
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(#ffffff, 0.05);
+  border-radius: 6px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(#ffffff, 0.06), transparent);
+    animation: ui-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+.skeleton-card {
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(#ffffff, 0.02);
+  border: 1px solid rgba(#ffffff, 0.05);
+
+  .skeleton-media {
+    aspect-ratio: 16 / 9;
+    border-radius: 0;
+  }
+
+  .skeleton-card-body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+}
+
+.skeleton-line {
+  height: 0.75rem;
+
+  &.h-lg { height: 1.1rem; }
+  &.w-25 { width: 25%; }
+  &.w-30 { width: 30%; }
+  &.w-40 { width: 40%; }
+  &.w-60 { width: 60%; }
+  &.w-75 { width: 75%; }
+  &.w-90 { width: 90%; }
+}
+
+.skeleton-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.skeleton-pill {
+  width: 56px;
+  height: 1.8rem;
+  border-radius: 999px;
+}
+
+.skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.skeleton-list-row {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem 1.25rem;
+
+  .skeleton-rank { width: 28px; height: 1.2rem; }
+  .skeleton-thumb { width: 72px; aspect-ratio: 16 / 9; border-radius: 8px; }
+  .skeleton-row-text { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; }
+}
+
+// ---- Toasts --------------------------------------------------------------
+
+.toast-region {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(380px, calc(100vw - 2.5rem));
+  pointer-events: none;
+}
+
+.toast {
+  position: relative;
+  overflow: hidden;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: $radius-md;
+  background: rgba($color-surface-alt, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(#ffffff, 0.09);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.7);
+  color: $color-text-main;
+  font-size: 0.9rem;
+
+  .toast-icon {
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  &.toast-success .toast-icon { color: $color-accent-green; }
+  &.toast-error .toast-icon { color: $color-danger; }
+  &.toast-info .toast-icon { color: $color-accent-cyan; }
+
+  .toast-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    line-height: 1.4;
+
+    strong {
+      font-weight: 700;
+    }
+
+    span {
+      color: $color-text-muted;
+    }
+  }
+
+  .toast-close {
+    color: $color-text-dim;
+    padding: 2px;
+    border-radius: 4px;
+
+    &:hover {
+      color: $color-text-main;
+    }
+  }
+
+  // Thin bar that drains while the toast is visible.
+  .toast-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 100%;
+    background: $gradient-brand;
+    transform-origin: left;
+    animation: ui-drain 3.2s linear forwards;
+  }
+
+  &.toast-error .toast-progress {
+    background: $color-danger;
+    animation-duration: 5s;
+  }
+}
+
+// ---- Keyframes -----------------------------------------------------------
+
+@keyframes ui-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ui-shimmer {
+  to { transform: translateX(100%); }
+}
+
+@keyframes ui-drain {
+  to { transform: scaleX(0); }
+}
+
+@keyframes ui-glitch {
+  0%, 90%, 100% { transform: translate(3px, 3px); }
+  92% { transform: translate(-3px, 1px); }
+  94% { transform: translate(4px, -2px); }
+  96% { transform: translate(-1px, 3px); }
+}

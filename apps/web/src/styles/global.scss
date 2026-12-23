@@ -3,12 +3,19 @@
 @import 'footer';
 @import 'auth';
 @import 'submit';
+@import 'hero';
+@import 'ui';
 @import 'home';
 
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
 }
 
 body {
@@ -18,6 +25,42 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+}
+
+h1,
+h2,
+h3 {
+  font-family: $font-display;
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: rgba($color-accent-cyan, 0.3);
+  color: $color-text-main;
+}
+
+:focus-visible {
+  outline: 2px solid $color-accent-cyan;
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: $color-bg-dark;
+}
+
+::-webkit-scrollbar-thumb {
+  background: $color-border-alt;
+  border-radius: 10px;
+  border: 2px solid $color-bg-dark;
+
+  &:hover {
+    background: #34405c;
+  }
 }
 
 .app-shell {
@@ -40,4 +83,19 @@ button {
   cursor: pointer;
   border: none;
   background: none;
+}
+
+// Respect users who ask the OS for less motion.
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

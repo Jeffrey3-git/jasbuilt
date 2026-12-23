@@ -1,147 +1,324 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, MessageSquareText, Link as LinkIcon, Check } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import {
+  ArrowLeft,
+  MessageSquareText,
+  Link as LinkIcon,
+  Check,
+  CodeXml,
+  ExternalLink,
+  MessageCircle,
+  SendHorizontal,
+} from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
+import { usePageTitle } from '../hooks/usePageTitle';
+import { responsiveImage } from '../lib/image';
+import { apiGet, API_URL } from '../lib/api';
+import { UpvoteButton } from '../components/ui/UpvoteButton';
+import { LoadingState, RequestError } from '../components/ui/StatusState';
+
+const ease = [0.22, 1, 0.36, 1];
+
+const timeAgo = (iso) => {
+  if (!iso) return '';
+  const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  const units = [
+    ['y', 31536000],
+    ['mo', 2592000],
+    ['d', 86400],
+    ['h', 3600],
+    ['m', 60],
+  ];
+  for (const [label, size] of units) {
+    if (seconds >= size) return `${Math.floor(seconds / size)}${label} ago`;
+  }
+  return 'just now';
+};
+
+const Avatar = ({ name }) => (
+  <span className="comment-avatar" aria-hidden="true">
+    {(name || '?').slice(0, 1).toUpperCase()}
+  </span>
+);
 
 export const ProjectDetail = () => {
   const { id } = useParams();
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const toast = useToast();
+
   const [project, setProject] = useState(null);
-  const [commentText, setCommentText] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const retry = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  const [commentText, setCommentText] = useState('');
+  const [posting, setPosting] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  usePageTitle(project?.title || 'Project');
+
   useEffect(() => {
-    async function fetchProjectDetails() {
+    const controller = new AbortController();
+
+    (async () => {
       setLoading(true);
+      setError(null);
       try {
-        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-        const res = await fetch(`${baseUrl}/api/projects/${id}`);
-        if (!res.ok) throw new Error('Failed to load project details.');
-        const data = await res.json();
-        setProject(data);
-      } catch (err) {
-        console.error(err);
-        setProject(null);
-      } finally {
+        const result = await apiGet(`/api/projects/${encodeURIComponent(id)}`, {
+          signal: controller.signal,
+          token,
+        });
+        if (result.ok) setProject(result.data);
+        else setError(result);
         setLoading(false);
+      } catch {
+        // Aborted.
       }
-    }
-    fetchProjectDetails();
-  }, [id]);
+    })();
+
+    return () => controller.abort();
+  }, [id, reloadKey, token]);
 
   const handleCommentSubmit = async (e) => {
     e.preventDefault();
-    if (!commentText.trim()) return;
+    if (!commentText.trim() || posting) return;
 
+    setPosting(true);
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const res = await fetch(`${baseUrl}/api/projects/${id}/comments`, {
+      const res = await fetch(`${API_URL}/api/projects/${id}/comments`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ content: commentText })
+        body: JSON.stringify({ content: commentText }),
       });
 
-      if (res.ok) {
-        const newComment = await res.json();
-        setProject(prev => ({
-          ...prev,
-          comments: [newComment, ...prev.comments]
-        }));
-        setCommentText('');
-      }
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.message || 'Could not post your comment.');
+
+      // Fill in the author locally in case the API response omits it.
+      const newComment = { ...data, user: data.user || { username: user?.username, name: user?.name } };
+      setProject((prev) => ({ ...prev, comments: [newComment, ...(prev.comments || [])] }));
+      setCommentText('');
+      toast.success('Comment posted.');
     } catch (err) {
-      console.error('Comment failed to post:', err);
+      toast.error(err.message === 'Failed to fetch' ? 'Could not reach the server.' : err.message);
+    } finally {
+      setPosting(false);
     }
   };
 
   const handleCopyLink = async () => {
-    await navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      toast.success('Link copied to clipboard.');
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error('Could not copy the link.');
+    }
   };
 
   if (loading) {
     return (
-      <div className="project-detail-container">
-        <span className="loader">Analyzing Build...</span>
+      <div className="page-container">
+        <LoadingState label="loading build" />
       </div>
     );
   }
 
-  if (!project) {
+  if (error) {
     return (
-      <div className="project-detail-container">
-        <p className="not-found">Project not found.</p>
-        <Link to="/" className="btn-text-link">Back to feed</Link>
+      <div className="page-container">
+        <RequestError
+          error={error}
+          onRetry={retry}
+          notFoundTitle="This build doesn't exist"
+          notFoundMessage="It may have been removed, or the link is broken."
+        >
+          <Link to="/" className="btn-ghost">
+            Back to feed
+          </Link>
+        </RequestError>
       </div>
     );
   }
+
+  const comments = project.comments || [];
 
   return (
-    <div className="project-detail-container">
-      <div className="detail-card">
-        <Link to="/" className="back-link">
-          <ArrowLeft size={16} strokeWidth={2.25} />
-          Back to feed
-        </Link>
+    <div className="page-container project-detail">
+      <Link to="/" className="back-link">
+        <ArrowLeft size={16} strokeWidth={2.25} />
+        Back to feed
+      </Link>
 
-        <header className="detail-header">
+      <motion.header
+        className="detail-header"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease }}
+      >
+        <div>
+          {project.tags?.length > 0 && (
+            <p className="page-command">
+              <span className="page-command-prompt">$</span> stack: {project.tags.join(' + ')}
+            </p>
+          )}
           <h1>{project.title}</h1>
-          <div className="detail-header-meta">
-            <p className="author-tag">Built by @{project.author?.username} ({project.author?.school})</p>
-            <button className="btn-copy-link" onClick={handleCopyLink}>
-              {copied ? <Check size={14} strokeWidth={2.25} /> : <LinkIcon size={14} strokeWidth={2.25} />}
-              {copied ? 'Copied!' : 'Copy link'}
-            </button>
-          </div>
-        </header>
-
-        <div className="detail-body">
-          <img src={project.imageUrl} alt={project.title} className="detail-hero-img" />
-          <p className="description-text">{project.description}</p>
+          <p className="detail-byline">
+            by{' '}
+            <Link to={`/profile/${project.author?.username}`}>@{project.author?.username}</Link>
+            {project.author?.school && <span className="detail-school">{project.author.school}</span>}
+            {project.createdAt && <span className="detail-time">{timeAgo(project.createdAt)}</span>}
+          </p>
         </div>
 
-        {project.feedbackRequest && (
-          <div className="feedback-request-callout">
-            <MessageSquareText size={16} strokeWidth={2.25} />
-            <div>
-              <strong>Looking for feedback on:</strong>
-              <p>{project.feedbackRequest}</p>
-            </div>
+        <div className="detail-actions">
+          {project.liveUrl && (
+            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="btn-brand">
+              <ExternalLink size={15} strokeWidth={2.25} />
+              Live demo
+            </a>
+          )}
+          {project.githubUrl && (
+            <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost">
+              <CodeXml size={15} strokeWidth={2.25} />
+              Source
+            </a>
+          )}
+          <button type="button" className="btn-ghost btn-icon" onClick={handleCopyLink} aria-label="Copy link">
+            {copied ? <Check size={15} strokeWidth={2.5} /> : <LinkIcon size={15} strokeWidth={2.25} />}
+          </button>
+        </div>
+      </motion.header>
+
+      <motion.div
+        className="detail-media"
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.7, ease, delay: 0.1 }}
+      >
+        <img {...responsiveImage(project.imageUrl, [640, 1280], '(max-width: 1080px) 100vw, 1020px')} alt={`${project.title} screenshot`} />
+      </motion.div>
+
+      <motion.div
+        className="detail-layout"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease, delay: 0.2 }}
+      >
+        <div className="detail-main">
+          <div className="section-label">
+            <span>// about</span>
           </div>
-        )}
+          <p className="description-text">{project.description}</p>
 
-        <section className="comments-section">
-          <h3>Feedback Stream ({project.comments?.length || 0})</h3>
-
-          {token ? (
-            <form onSubmit={handleCommentSubmit} className="comment-form">
-              <input
-                type="text"
-                placeholder="Leave feedback on this student build..."
-                value={commentText}
-                onChange={e => setCommentText(e.target.value)}
-              />
-              <button type="submit">Send ↗</button>
-            </form>
-          ) : (
-            <p className="login-prompt">Log in to leave feedback for this developer.</p>
+          {project.feedbackRequest && (
+            <div className="feedback-request-callout">
+              <MessageSquareText size={18} strokeWidth={2.25} />
+              <div>
+                <strong>The builder wants feedback on</strong>
+                <p>{project.feedbackRequest}</p>
+              </div>
+            </div>
           )}
 
-          <div className="comments-list">
-            {project.comments?.map(comment => (
-              <div key={comment.id} className="comment-item">
-                <strong>@{comment.user?.username}</strong>
-                <p>{comment.content}</p>
-              </div>
-            ))}
+          <section className="comments-section" aria-label="Comments">
+            <div className="section-label">
+              <span>// thread</span>
+              <span className="section-count">{comments.length}</span>
+            </div>
+
+            {token ? (
+              <form onSubmit={handleCommentSubmit} className="comment-form">
+                <Avatar name={user?.username} />
+                <input
+                  type="text"
+                  aria-label="Write a comment"
+                  placeholder="Drop a review, a bug report, or a kind word…"
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  maxLength={1000}
+                />
+                <button
+                  type="submit"
+                  className="btn-brand btn-icon"
+                  disabled={!commentText.trim() || posting}
+                  aria-label="Post comment"
+                >
+                  <SendHorizontal size={16} strokeWidth={2.25} />
+                </button>
+              </form>
+            ) : (
+              <p className="login-prompt">
+                <Link to="/auth">Sign in</Link> to join the thread.
+              </p>
+            )}
+
+            {comments.length === 0 ? (
+              <p className="comments-empty">No comments yet. Be the first reviewer.</p>
+            ) : (
+              <ul className="comments-list">
+                <AnimatePresence initial={false}>
+                  {comments.map((comment) => (
+                    <motion.li
+                      key={comment.id}
+                      className="comment-item"
+                      layout
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.35, ease }}
+                    >
+                      <Avatar name={comment.user?.username} />
+                      <div className="comment-body">
+                        <p className="comment-meta">
+                          <Link to={`/profile/${comment.user?.username}`}>@{comment.user?.username}</Link>
+                          {comment.createdAt && <span>{timeAgo(comment.createdAt)}</span>}
+                        </p>
+                        <p className="comment-text">{comment.content}</p>
+                      </div>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <aside className="detail-aside">
+          <div className="aside-stat">
+            <UpvoteButton
+              projectId={project.id}
+              initialCount={project._count?.upvotes ?? 0}
+              initialHasUpvoted={project.upvotes?.length > 0}
+            />
+            <span className="aside-label">
+              {token ? 'upvotes' : <><Link to="/auth">Sign in</Link> to upvote</>}
+            </span>
           </div>
-        </section>
-      </div>
+          <div className="aside-stat">
+            <MessageCircle size={17} strokeWidth={2.25} className="aside-icon" />
+            <div>
+              <strong>{comments.length}</strong>
+              <span>comments</span>
+            </div>
+          </div>
+          {project.tags?.length > 0 && (
+            <div className="aside-tags">
+              {project.tags.map((tag) => (
+                <span key={tag} className="tech-tag">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </aside>
+      </motion.div>
     </div>
   );
 };

@@ -1,27 +1,40 @@
 @import 'tokens';
 
 .auth-container {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: -$nav-height; // Backdrop runs underneath the floating navbar
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1.25rem;
-  padding: 2rem;
-  background: radial-gradient(circle at top right, rgba($color-primary, 0.06), transparent), $color-bg-dark;
+  padding: calc(2rem + #{$nav-height}) 2rem 2rem;
 
   .auth-card {
     width: 100%;
     max-width: 440px;
-    background-color: $color-surface-dark;
-    border: 1px solid $color-border-dark;
-    border-radius: $radius-md;
+    background: rgba($color-surface-dark, 0.72);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(#ffffff, 0.08);
+    border-radius: $radius-lg;
     padding: 2.5rem;
-    box-shadow: $shadow-sm;
+    box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba($color-accent-cyan, 0.04);
+
+    @media (max-width: 480px) {
+      padding: 2rem 1.5rem;
+    }
 
     .auth-header {
       margin-bottom: 2rem;
       text-align: center;
+
+      .page-command {
+        margin-bottom: 0.75rem;
+      }
 
       h2 {
         font-size: 1.75rem;
@@ -39,12 +52,14 @@
 
     .auth-error-banner {
       background-color: rgba($color-danger, 0.1);
-      border: 1px solid $color-danger;
+      border: 1px solid rgba($color-danger, 0.45);
       color: $color-text-main;
       padding: 0.75rem 1rem;
       border-radius: $radius-sm;
       font-size: 0.875rem;
+      line-height: 1.5;
       margin-bottom: 1.5rem;
+      overflow: hidden;
     }
 
     .auth-form {
@@ -66,8 +81,8 @@
         }
 
         input, select {
-          background-color: $color-bg-dark;
-          border: 1px solid $color-border-dark;
+          background-color: rgba($color-bg-dark, 0.6);
+          border: 1px solid rgba(#ffffff, 0.08);
           color: $color-text-main;
           padding: 0.75rem 1rem;
           border-radius: $radius-sm;
@@ -77,8 +92,8 @@
 
           &:focus {
             outline: none;
-            border-color: $color-primary;
-            box-shadow: 0 0 0 2px rgba($color-primary, 0.2);
+            border-color: rgba($color-accent-cyan, 0.55);
+            box-shadow: 0 0 0 4px rgba($color-accent-cyan, 0.08);
           }
         }
 
@@ -89,18 +104,15 @@
       }
 
       .btn-primary {
-        background-color: $color-primary;
-        color: $color-text-main;
+        @include btn-brand;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
         padding: 0.85rem;
         border-radius: $radius-sm;
-        font-weight: 600;
         font-size: 1rem;
-        transition: $transition-smooth;
         margin-top: 0.5rem;
-
-        &:hover:not(:disabled) {
-          background-color: $color-primary-hover;
-        }
 
         &:disabled {
           opacity: 0.5;
@@ -118,8 +130,12 @@
         font-size: 0.875rem;
         transition: $transition-smooth;
 
+        strong {
+          color: $color-accent-cyan;
+        }
+
         &:hover {
-          color: $color-primary;
+          color: $color-text-main;
         }
       }
     }
