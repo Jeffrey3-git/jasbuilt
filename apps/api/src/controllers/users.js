@@ -1,4 +1,5 @@
 import { prisma } from '../prisma/client.js';
+import { viewerUpvote } from '../prisma/viewerUpvote.js';
 
 /**
  * @route   GET /api/users/profile/:username
@@ -20,7 +21,8 @@ export const getUserProfile = async (req, res, next) => {
         // Pull down all projects this specific user authored
         projects: {
           include: {
-            _count: { select: { upvotes: true, comments: true } }
+            _count: { select: { upvotes: true, comments: true } },
+            ...viewerUpvote(req.viewerId)
           },
           orderBy: { createdAt: 'desc' }
         }

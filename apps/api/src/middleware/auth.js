@@ -1,6 +1,24 @@
 import jwt from "jsonwebtoken";
 import { prisma } from "../prisma/client.js";
 
+/**
+ * For public routes that personalise their response when a viewer is signed in.
+ * A missing or invalid token just means an anonymous viewer, never an error.
+ */
+export const optionalAuth = (req, res, next) => {
+  const header = req.headers.authorization;
+
+  if (header?.startsWith("Bearer ")) {
+    try {
+      req.viewerId = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET).id;
+    } catch {
+      // Expired or malformed token: carry on as anonymous.
+    }
+  }
+
+  next();
+};
+
 export const protect = async (req, res, next) => {
   try {
     const header = req.headers.authorization;

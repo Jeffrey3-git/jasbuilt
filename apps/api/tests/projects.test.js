@@ -82,6 +82,29 @@ describe('projects', () => {
     });
   });
 
+  describe("the viewer's own upvote", () => {
+    it("is included for the voter and never exposes other people's votes", async () => {
+      const { user: author } = await createTestUser();
+      const { user: voter } = await createTestUser();
+      const project = await createTestProject(author.id);
+      await prisma.upvote.create({ data: { userId: voter.id, projectId: project.id } });
+
+      for (const path of ['/api/projects', `/api/projects/${project.id}`]) {
+        const read = async (token) => {
+          const req = request(app).get(path);
+          const res = await (token ? req.set('Authorization', `Bearer ${token}`) : req);
+          expect(res.status).toBe(200);
+          return Array.isArray(res.body) ? res.body[0] : res.body;
+        };
+
+        expect((await read(tokenFor(voter.id))).upvotes).toHaveLength(1);
+        expect((await read(tokenFor(author.id))).upvotes).toHaveLength(0);
+        expect((await read()).upvotes).toBeUndefined();
+        expect((await read('not-a-real-token')).upvotes).toBeUndefined();
+      }
+    });
+  });
+
   describe('POST /api/projects/:id/upvote', () => {
     it('rejects an unauthenticated request with 401', async () => {
       const { user } = await createTestUser();

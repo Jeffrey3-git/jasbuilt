@@ -1,4 +1,5 @@
 import { prisma } from '../prisma/client.js';
+import { viewerUpvote } from '../prisma/viewerUpvote.js';
 
 /**
  * @route   POST /api/projects
@@ -79,7 +80,8 @@ export const getAllProjects = async (req, res, next) => {
         },
         _count: {
           select: { upvotes: true, comments: true } // Keeps queries lightning fast via relational aggregates
-        }
+        },
+        ...viewerUpvote(req.viewerId)
       },
       orderBy: {
         createdAt: 'desc' // Ensures newest community submissions bubble up first
@@ -147,7 +149,8 @@ export const getProjectById = async (req, res, next) => {
         // Aggregate statistics for the UI pills
         _count: { 
           select: { upvotes: true, comments: true } 
-        }
+        },
+        ...viewerUpvote(req.viewerId)
       }
     });
 

@@ -7,18 +7,18 @@ import {
   getLeaderboard // 🆕 Imported the leaderboard controller helper
 } from '../controllers/projects.js';
 import { createComment } from '../controllers/comments.js'; // 🆕 Import the new comment helper
-import { protect } from '../middleware/auth.js';
+import { protect, optionalAuth } from '../middleware/auth.js';
 import { uploadImage } from '../middleware/upload.js';
 
 const router = express.Router();
 
 // Public Discover Streams
-router.get('/', getAllProjects);
+router.get('/', optionalAuth, getAllProjects);
 
 // 🚨 RESOLVED COLLISION: Placed firmly above /:id so Express resolves the explicit path first
 router.get('/leaderboard', getLeaderboard);  
 
-router.get('/:id', getProjectById); 
+router.get('/:id', optionalAuth, getProjectById); 
 
 // Protected Action Channels
 router.post('/', protect, uploadImage.single('image'), createProject);
