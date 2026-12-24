@@ -191,3 +191,25 @@
     }
   }
 }
+
+// News rows reuse the thread row.
+.news-row {
+  align-items: center;
+
+  .news-arrow {
+    flex-shrink: 0;
+    color: $color-text-dim;
+    transition: transform 0.3s $ease-out, color 0.2s ease;
+  }
+
+  &:hover .news-arrow {
+    color: $color-accent-cyan;
+    transform: translate(2px, -2px);
+  }
+
+  @media (max-width: 640px) {
+    flex-wrap: nowrap;
+
+    .thread-main { flex-basis: auto; }
+  }
+}

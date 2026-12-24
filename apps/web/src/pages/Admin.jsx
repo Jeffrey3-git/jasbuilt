@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, MessageSquareOff, MessagesSquare, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
+import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, MessageSquareOff, MessagesSquare, Newspaper, Plus, RefreshCw, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -18,6 +18,7 @@ const TABS = [
   { id: 'projects', label: 'Projects', icon: FolderGit2 },
   { id: 'threads', label: 'Discussions', icon: MessagesSquare },
   { id: 'comments', label: 'Comments', icon: MessageSquareOff },
+  { id: 'news', label: 'News', icon: Newspaper },
   { id: 'users', label: 'Users', icon: Users },
 ];
 
@@ -53,11 +54,13 @@ const useAction = (onDone) => {
   const run = async (method, path, body, message) => {
     setBusy(true);
     try {
-      await apiSend(method, path, { token, body });
-      toast.success(message);
+      const data = await apiSend(method, path, { token, body });
+      toast.success(typeof message === 'function' ? message(data) : message);
       onDone();
+      return true;
     } catch (err) {
       toast.error(err.message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -357,6 +360,157 @@ const CommentsTab = ({ onChange }) => {
   );
 };
 
+const NEWS_VIEWS = { PENDING: 'To review', PUBLISHED: 'Published', SKIPPED: 'Skipped' };
+
+const fetchedMessage = ({ added, failed }) =>
+  (added ? `${plural(added, 'new headline')} to review.` : 'Nothing new right now.') +
+  (failed.length ? ` Couldn't reach ${failed.join(', ')}.` : '');
+
+const NewsForm = ({ onPosted }) => {
+  const [story, setStory] = useState({ title: '', url: '', source: '' });
+  const { busy, run } = useAction(onPosted);
+  const field = (name) => ({
+    id: `news-${name}`,
+    value: story[name],
+    onChange: (e) => setStory({ ...story, [name]: e.target.value }),
+  });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    await run('POST', '/api/admin/news', story, 'Your story is on the news page.');
+  };
+
+  return (
+    <form className="news-form" onSubmit={submit}>
+      <div className="news-field news-wide">
+        <label htmlFor="news-title">Headline</label>
+        <input {...field('title')} type="text" required maxLength={200} autoFocus />
+      </div>
+      <div className="news-field">
+        <label htmlFor="news-url">Link</label>
+        <input {...field('url')} type="url" required placeholder="https://" />
+      </div>
+      <div className="news-field">
+        <label htmlFor="news-source">
+          Source <span>optional</span>
+        </label>
+        <input {...field('source')} type="text" maxLength={60} placeholder="Uses the site's address if empty" />
+      </div>
+      <button type="submit" className="btn-brand" disabled={busy}>
+        {busy ? 'Posting…' : 'Post story'}
+      </button>
+    </form>
+  );
+};
+
+const NewsTab = ({ onChange }) => {
+  const [view, setView] = useState('PENDING');
+  const [writing, setWriting] = useState(false);
+  const { data, error, reload } = useAdminData(`/api/admin/news?status=${view}`);
+  const refresh = () => {
+    reload();
+    onChange();
+  };
+  const { busy, run } = useAction(refresh);
+  const move = (story, status, message) => run('PATCH', `/api/admin/news/${story.id}`, { status }, message);
+
+  return (
+    <>
+      <div className="filter-bar news-filters">
+        {Object.entries(NEWS_VIEWS).map(([status, label]) => (
+          <button
+            key={status}
+            type="button"
+            className={`filter-chip ${view === status ? 'active' : ''}`}
+            aria-pressed={view === status}
+            onClick={() => setView(status)}
+          >
+            {label}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="btn-ghost"
+          disabled={busy}
+          onClick={() => run('POST', '/api/admin/news/fetch', undefined, fetchedMessage)}
+        >
+          <RefreshCw size={14} /> {busy ? 'Working…' : 'Check for news'}
+        </button>
+        <button type="button" className="btn-ghost" aria-expanded={writing} onClick={() => setWriting(!writing)}>
+          {writing ? 'Cancel' : <><Plus size={14} /> Post a story</>}
+        </button>
+      </div>
+      {writing && (
+        <NewsForm
+          onPosted={() => {
+            setWriting(false);
+            setView('PUBLISHED');
+            refresh();
+          }}
+        />
+      )}
+      {error ? (
+        <RequestError error={error} onRetry={reload} />
+      ) : !data ? (
+        <SkeletonRows />
+      ) : data.length === 0 ? (
+        <StatusState
+          icon={Newspaper}
+          title={view === 'PENDING' ? 'All caught up' : 'Nothing here yet'}
+          message={view === 'PENDING' ? 'New headlines arrive about once a day.' : undefined}
+        />
+      ) : (
+        <ul className="admin-list news-review">
+          {data
+            .filter((story) => story.status === view) // The last view's list shows until the new one loads
+            .map((story) => (
+              <li key={story.id}>
+                <div className="admin-main">
+                  <a href={story.url} target="_blank" rel="noopener noreferrer">{story.title}</a>
+                  <p>
+                    {story.source}, {formatDate(story.publishedAt)}
+                  </p>
+                </div>
+                {view === 'PENDING' && (
+                  <button
+                    type="button"
+                    className="btn-ghost btn-sm"
+                    disabled={busy}
+                    aria-label={`Skip ${story.title}`}
+                    onClick={() => move(story, 'SKIPPED', 'Skipped.')}
+                  >
+                    <EyeOff size={14} /> Skip
+                  </button>
+                )}
+                {view === 'PUBLISHED' ? (
+                  <button
+                    type="button"
+                    className="btn-danger btn-sm"
+                    disabled={busy}
+                    aria-label={`Take down ${story.title}`}
+                    onClick={() => move(story, 'SKIPPED', 'Taken off the news page.')}
+                  >
+                    <EyeOff size={14} /> Take down
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn-brand btn-sm"
+                    disabled={busy}
+                    aria-label={`Publish ${story.title}`}
+                    onClick={() => move(story, 'PUBLISHED', 'Published on the news page.')}
+                  >
+                    <Check size={14} /> Publish
+                  </button>
+                )}
+              </li>
+            ))}
+        </ul>
+      )}
+    </>
+  );
+};
+
 const UsersTab = ({ onChange }) => {
   const search = useSearch();
   const { data, error, reload } = useAdminData(`/api/admin/users?q=${encodeURIComponent(search.query)}`);
@@ -451,7 +605,8 @@ export const Admin = () => {
     { label: 'hidden projects', value: stats?.hiddenProjects },
     { label: 'suspended users', value: stats?.suspendedUsers },
   ];
-  const Tab = { reports: ReportsTab, projects: ProjectsTab, threads: ThreadsTab, comments: CommentsTab, users: UsersTab }[tab];
+  const Tab = { reports: ReportsTab, projects: ProjectsTab, threads: ThreadsTab, comments: CommentsTab, news: NewsTab, users: UsersTab }[tab];
+  const waiting = { reports: stats?.openReports, news: stats?.pendingNews };
 
   return (
     <div className="page-container admin-page">
@@ -475,7 +630,7 @@ export const Admin = () => {
           <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>
             <Icon size={15} strokeWidth={2.25} />
             {label}
-            {id === 'reports' && stats?.openReports > 0 && <span className="report-count">{stats.openReports}</span>}
+            {waiting[id] > 0 && <span className="report-count">{waiting[id]}</span>}
             {tab === id && <motion.span layoutId="admin-tab" className="admin-tab-indicator" />}
           </button>
         ))}

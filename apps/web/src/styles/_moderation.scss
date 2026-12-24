@@ -380,3 +380,65 @@
 @keyframes report-in {
   from { opacity: 0; transform: translateY(20px) scale(0.97); }
 }
+
+.news-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding: 1.35rem;
+  margin-bottom: 1.5rem;
+  border-radius: 18px;
+  @include glass;
+
+  .news-wide { grid-column: 1 / -1; }
+  .btn-brand { justify-self: start; }
+
+  .news-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  label {
+    color: $color-text-muted;
+    font-size: 0.85rem;
+    font-weight: 600;
+
+    span { margin-left: 0.3rem; color: $color-text-dim; font-weight: 500; }
+  }
+
+  input {
+    padding: 0.75rem 1rem;
+    border: 1px solid rgba(#ffffff, 0.08);
+    border-radius: $radius-sm;
+    background: rgba($color-bg-dark, 0.6);
+    color: $color-text-main;
+    font: inherit;
+    font-size: 0.95rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+    &:focus {
+      outline: none;
+      border-color: rgba($color-accent-cyan, 0.55);
+      box-shadow: 0 0 0 4px rgba($color-accent-cyan, 0.08);
+    }
+  }
+
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
+}
+
+// Phones: filters share one row, and each headline sits above its buttons.
+@media (max-width: 640px) {
+  .news-filters {
+    .filter-chip { flex: 1 1 0; width: auto; padding: 0 0.5rem; white-space: nowrap; }
+    .btn-ghost { flex: 1 1 40%; justify-content: center; white-space: nowrap; }
+  }
+
+  .news-review li {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+
+    .admin-main { flex: 1 1 100%; }
+  }
+}
