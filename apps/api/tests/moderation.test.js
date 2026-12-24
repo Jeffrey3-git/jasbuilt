@@ -37,6 +37,7 @@ describe('moderation', () => {
     ['post', '/reports/x/dismiss'],
     ['get', '/projects'],
     ['patch', '/projects/x'],
+    ['get', '/comments'],
     ['patch', '/comments/x'],
     ['get', '/users'],
     ['patch', '/users/x'],
@@ -95,6 +96,26 @@ describe('moderation', () => {
     const { body } = await request(app).get(`/api/projects/${project.id}`);
     expect(body.comments).toHaveLength(0);
     expect(body._count.comments).toBe(0);
+  });
+
+  it('lists only hidden comments, searchable, and restores them to the thread', async () => {
+    await prisma.comment.create({ data: { content: 'Nice work', userId: reader.id, projectId: project.id } });
+    const hidden = async (q = '') => (await as(admin, 'get', `/api/admin/comments?q=${q}`)).body;
+    expect(await hidden()).toEqual([]);
+
+    await as(admin, 'patch', `/api/admin/comments/${comment.id}`).send({ hidden: true });
+    expect(await hidden()).toMatchObject([
+      { id: comment.id, content: 'Rude words', user: { username: author.username }, project: { id: project.id } },
+    ]);
+    expect(await hidden('RUDE')).toHaveLength(1);
+    expect(await hidden(author.username)).toHaveLength(1);
+    expect(await hidden('nice')).toHaveLength(0);
+
+    await as(admin, 'patch', `/api/admin/comments/${comment.id}`).send({ hidden: false });
+    expect(await hidden()).toEqual([]);
+    const { body } = await request(app).get(`/api/projects/${project.id}`);
+    expect(body.comments).toHaveLength(2);
+    expect(body._count.comments).toBe(2);
   });
 
   it('dismisses every open report on the same item without touching others', async () => {

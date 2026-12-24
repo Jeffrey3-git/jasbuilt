@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { protect, requireAdmin } from '../middleware/auth.js';
 import {
   dismissReport,
+  getHiddenComments,
   getProjects,
   getReports,
   getStats,
@@ -22,6 +23,7 @@ router.get('/reports', getReports);
 router.post('/reports/:id/dismiss', dismissReport);
 router.get('/projects', getProjects);
 router.patch('/projects/:id', setProjectHidden);
+router.get('/comments', getHiddenComments);
 router.patch('/comments/:id', setCommentHidden);
 router.get('/users', getUsers);
 router.patch('/users/:id', setUserSuspended);

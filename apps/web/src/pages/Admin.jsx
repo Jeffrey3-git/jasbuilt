@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
+import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, MessageSquareOff, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -16,6 +16,7 @@ import { REPORT_REASONS } from '../components/moderation/reasons';
 const TABS = [
   { id: 'reports', label: 'Reports', icon: Flag },
   { id: 'projects', label: 'Projects', icon: FolderGit2 },
+  { id: 'comments', label: 'Comments', icon: MessageSquareOff },
   { id: 'users', label: 'Users', icon: Users },
 ];
 
@@ -226,6 +227,61 @@ const ProjectsTab = ({ onChange }) => {
   );
 };
 
+// Comments are hidden from the reports list; this is where that gets undone.
+const CommentsTab = ({ onChange }) => {
+  const search = useSearch();
+  const { data, error, reload } = useAdminData(`/api/admin/comments?q=${encodeURIComponent(search.query)}`);
+  const { busy, run } = useAction(() => {
+    reload();
+    onChange();
+  });
+
+  return (
+    <>
+      <SearchBox label="Search by text or username" value={search.text} onChange={search.setText} />
+      {error ? (
+        <RequestError error={error} onRetry={reload} />
+      ) : !data ? (
+        <SkeletonRows />
+      ) : data.length === 0 ? (
+        <StatusState
+          code="0"
+          title={search.query ? 'No hidden comments found' : 'No hidden comments'}
+          message={search.query ? undefined : 'Comments you hide from a report show up here, so you can restore them.'}
+        />
+      ) : (
+        <ul className="admin-list">
+          {data.map((comment) => (
+            <li key={comment.id}>
+              <Avatar user={comment.user} />
+              <div className="admin-main">
+                <blockquote>{comment.content}</blockquote>
+                <p>
+                  <Link to={`/profile/${comment.user.username}`}>@{comment.user.username}</Link> on{' '}
+                  <Link to={`/projects/${comment.project.id}`}>{comment.project.title}</Link>, hidden{' '}
+                  {formatDate(comment.hiddenAt)}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                disabled={busy}
+                aria-label={`Restore comment by @${comment.user.username}`}
+                onClick={() =>
+                  run('PATCH', `/api/admin/comments/${comment.id}`, { hidden: false }, 'The comment is public again.')
+                }
+              >
+                <Undo2 size={14} />
+                Restore
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+};
+
 const UsersTab = ({ onChange }) => {
   const search = useSearch();
   const { data, error, reload } = useAdminData(`/api/admin/users?q=${encodeURIComponent(search.query)}`);
@@ -319,7 +375,7 @@ export const Admin = () => {
     { label: 'hidden projects', value: stats?.hiddenProjects },
     { label: 'suspended users', value: stats?.suspendedUsers },
   ];
-  const Tab = { reports: ReportsTab, projects: ProjectsTab, users: UsersTab }[tab];
+  const Tab = { reports: ReportsTab, projects: ProjectsTab, comments: CommentsTab, users: UsersTab }[tab];
 
   return (
     <div className="page-container admin-page">
