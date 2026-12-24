@@ -2,7 +2,6 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 
 import authRouter from './routes/auth.js';
 import projectRoutes from './routes/projects.js';
@@ -11,6 +10,7 @@ import userRoutes from './routes/users.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import adminRoutes from './routes/admin.js';
 import { protect } from './middleware/auth.js';
+import { readLimiter, writeLimiter } from './middleware/rateLimit.js';
 import { createReport } from './controllers/reports.js';
 
 dotenv.config();
@@ -38,16 +38,6 @@ app.use(cors({
 // 2. Body parser with strict sizing limits to prevent payload bombs
 app.use(express.json({ limit: '10kb' }));
 
-// 3. Configure Rate Limiting to prevent API abuse
-const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes window
-  max: 100, // Limit each IP to 100 requests per window
-  message: { message: 'Too many requests from this IP, please try again later.' },
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: (req) => req.method === 'OPTIONS', // Do not rate-limit preflight requests
-});
-
 app.get('/health', (req, res) => {
   res.status(200).json({
     status: 'healthy',
@@ -55,8 +45,8 @@ app.get('/health', (req, res) => {
   });
 });
 
-// Apply the rate limiter selectively to protected API routes
-app.use('/api/', apiLimiter);
+// 3. Rate limits, per visitor
+app.use('/api/', readLimiter, writeLimiter);
 
 // Route Mount Blocks
 app.use('/api/auth', authRouter);
