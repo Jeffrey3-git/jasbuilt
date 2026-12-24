@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
@@ -12,6 +12,7 @@ import { AUTHOR } from '../config/author';
 
 export const Auth = ({ isRegisterMode = false }) => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { loginSession } = useAuth();
   const toast = useToast();
 
@@ -63,7 +64,7 @@ export const Auth = ({ isRegisterMode = false }) => {
         isRegister ? 'Your account is live. Time to ship something.' : 'Good to see you again.',
         { title: isRegister ? `Welcome, @${data.user?.username}` : `Welcome back, @${data.user?.username}` }
       );
-      navigate('/');
+      navigate(state?.from ?? '/', { replace: true }); // Back to where they were
     } catch (err) {
       setError(err.message === 'Failed to fetch' ? 'Could not reach the server. It may be waking up, so try again in a few seconds.' : err.message);
     } finally {

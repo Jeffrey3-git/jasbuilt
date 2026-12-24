@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { SignInLink } from '../ui/SignInLink';
 import { motion } from 'motion/react';
 import { ArrowUp, ArrowUpRight, Rocket } from 'lucide-react';
 import { AUTHOR } from '../../config/author';
@@ -42,7 +43,7 @@ export const Footer = () => {
               Built something? <span>Ship it.</span>
             </h2>
             <p>The Product Hunt for Ghanaian student devs.</p>
-            <Link to={isAuthenticated ? '/submit' : '/auth'} className="btn-brand">
+            <Link to="/submit" className="btn-brand">
               <Rocket size={16} strokeWidth={2.25} />
               {isAuthenticated ? 'Ship a build' : 'Join JASBuilt'}
             </Link>
@@ -65,7 +66,7 @@ export const Footer = () => {
                 <Link to="/submit">Ship a build</Link>
               </>
             ) : (
-              <Link to="/auth">Sign in or join</Link>
+              <SignInLink>Sign in or join</SignInLink>
             )}
           </nav>
 

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { SignInLink } from '../ui/SignInLink';
 import { ArrowRight, ArrowDown, ArrowBigUp, MessageSquareText } from 'lucide-react';
 import { useCountUp } from '../../hooks/useCountUp';
 import { responsiveImage } from '../../lib/image';
@@ -119,10 +120,10 @@ export const Hero = ({ projects }) => {
           </p>
 
           <div className="hero-ctas reveal" style={{ '--d': '270ms' }}>
-            <Link to="/auth" className="hero-btn-primary">
+            <SignInLink className="hero-btn-primary">
               Join JASBuilt
               <ArrowRight size={18} strokeWidth={2.5} />
-            </Link>
+            </SignInLink>
             <button type="button" className="hero-btn-ghost" onClick={scrollToFeed}>
               Explore projects
               <ArrowDown size={16} strokeWidth={2.25} />

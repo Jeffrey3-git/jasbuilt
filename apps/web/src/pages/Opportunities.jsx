@@ -9,6 +9,7 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { apiGet } from '../lib/api';
 import { formatDay } from '../lib/time';
 import { PageHeader } from '../components/layout/PageHeader';
+import { SafetyNotice } from '../components/opportunities/SafetyNotice';
 import { trackPointer } from '../components/projects/ProjectCard';
 import { SkeletonRows } from '../components/ui/Skeleton';
 import { RequestError, StatusState } from '../components/ui/StatusState';
@@ -56,15 +57,18 @@ const OpportunityCard = ({ item }) => {
           </div>
         )}
       </div>
-      <a
-        href={item.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="btn-brand"
-        aria-label={`${event ? 'Register for' : 'Apply for'} ${item.title}`}
-      >
-        {event ? 'Register' : 'Apply'} <ArrowUpRight size={15} strokeWidth={2.5} />
-      </a>
+      <div className="opp-apply">
+        <a
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-brand"
+          aria-label={`${event ? 'Register for' : 'Apply for'} ${item.title}`}
+        >
+          {event ? 'Register' : 'Apply'} <ArrowUpRight size={15} strokeWidth={2.5} />
+        </a>
+        <span>on {new URL(item.url).hostname}</span>
+      </div>
     </motion.li>
   );
 };
@@ -150,7 +154,7 @@ export const Opportunities = () => {
   };
 
   const shareLink = (
-    <Link to={isAuthenticated ? '/opportunities/new' : '/auth'} className="btn-brand">
+    <Link to="/opportunities/new" className="btn-brand">
       <Plus size={16} strokeWidth={2.25} />
       {isAuthenticated ? 'Share an opportunity' : 'Sign in to share'}
     </Link>
@@ -191,9 +195,11 @@ export const Opportunities = () => {
       <PageHeader
         command="~/opportunities --open"
         title="Opportunities"
-        subtitle="Internships, jobs, national service and hackathons for student devs. Never pay to apply for any of them."
+        subtitle="Internships, jobs, national service and hackathons for student devs across Ghana."
         actions={shareLink}
       />
+
+      <SafetyNotice />
 
       <section className="filter-bar" aria-label="Filter opportunities">
         <label className="filter-search">

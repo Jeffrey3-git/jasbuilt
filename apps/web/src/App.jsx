@@ -9,6 +9,7 @@ import { Home } from './pages/Home';
 import { Navbar } from './components/layout/Navbar';
 import { LoadingState } from './components/ui/StatusState';
 import { Footer } from './components/layout/Footer';
+import { useReturnState } from './components/ui/SignInLink';
 
 // Loaded on demand so the first visit only downloads the feed.
 const loadPages = {
@@ -53,10 +54,13 @@ const usePreloadPages = () => {
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated } = useAuth();
+  const { pathname } = useLocation();
+  const returnState = useReturnState();
 
-  return isAuthenticated
-    ? children
-    : <Navigate to="/auth" replace />;
+  if (isAuthenticated) return children;
+  // Still fading out after you left (e.g. by signing out): don't redirect again
+  if (window.location.pathname !== pathname) return null;
+  return <Navigate to="/auth" replace state={returnState} />;
 };
 
 // Only decides what to show; the API enforces admin access itself.
