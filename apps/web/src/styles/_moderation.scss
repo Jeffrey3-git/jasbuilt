@@ -380,3 +380,18 @@
 @keyframes report-in {
   from { opacity: 0; transform: translateY(20px) scale(0.97); }
 }
+
+// Phones: filters share one row, and each headline sits above its buttons.
+@media (max-width: 640px) {
+  .news-filters {
+    .filter-chip { flex: 1 1 0; width: auto; padding: 0 0.5rem; white-space: nowrap; }
+    .btn-ghost { flex: 1 1 100%; justify-content: center; }
+  }
+
+  .news-review li {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+
+    .admin-main { flex: 1 1 100%; }
+  }
+}

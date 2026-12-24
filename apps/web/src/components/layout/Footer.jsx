@@ -52,6 +52,7 @@ export const Footer = () => {
             <h3>// explore</h3>
             <Link to="/">Feed</Link>
             <Link to="/discussions">Discussions</Link>
+            <Link to="/news">Tech news</Link>
             <Link to="/leaderboard">Leaderboard</Link>
           </nav>
 

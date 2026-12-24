@@ -183,3 +183,22 @@ model Report {
   @@unique([reporterId, replyId])
   @@index([status, createdAt])
 }
+
+enum NewsStatus {
+  PENDING // Waiting for an admin
+  PUBLISHED
+  SKIPPED // Kept, so the same story isn't collected again
+}
+
+// A headline from a news feed. Only the link is stored, never the article.
+model NewsStory {
+  id          String     @id @default(uuid())
+  title       String
+  url         String     @unique
+  source      String
+  status      NewsStatus @default(PENDING)
+  publishedAt DateTime // When the source published it
+  createdAt   DateTime   @default(now())
+
+  @@index([status, publishedAt(sort: Desc)])
+}

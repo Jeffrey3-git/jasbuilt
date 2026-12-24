@@ -1,0 +1,102 @@
+import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
+import jwt from 'jsonwebtoken';
+import request from 'supertest';
+import app from '../src/app.js';
+import { prisma } from '../src/prisma/client.js';
+import { collectNews, collectNewsIfDue, FEEDS } from '../src/services/news.js';
+import { resetDb, createTestUser } from './helpers.js';
+
+const hoursAgo = (h) => new Date(Date.now() - h * 60 * 60 * 1000);
+const item = (title, link, date = hoursAgo(1)) =>
+  `<item><title><![CDATA[${title}]]></title><link>${link.replaceAll('&', '&amp;')}</link><pubDate>${date.toUTCString()}</pubDate></item>`;
+const rss = (...items) => `<rss version="2.0"><channel><title>Feed</title>${items.join('')}</channel></rss>`;
+
+// Each feed answers with its own XML; any feed not listed is empty.
+const serve = (feeds) =>
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    const { source } = FEEDS.find((feed) => feed.url === url);
+    if (feeds[source] === 'down') return new Response('', { status: 503 });
+    return new Response(feeds[source] ?? rss());
+  }));
+const saved = async () => (await prisma.newsStory.findMany({ orderBy: { title: 'asc' } })).map((s) => s.title);
+
+describe('tech news', () => {
+  beforeEach(async () => {
+    await resetDb();
+    await prisma.newsStory.deleteMany();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  afterAll(async () => {
+    await prisma.newsStory.deleteMany();
+    await resetDb();
+    await prisma.$disconnect();
+  });
+
+  it('saves new stories for review and skips ones it already has', async () => {
+    serve({
+      TechCabal: rss(item('A', 'https://t.co/a?id=1&utm_source=rss#top')),
+      TechCrunch: rss(item('A again', 'https://t.co/a?id=1'), item('B', 'https://t.co/b')),
+    });
+    expect(await collectNews()).toEqual({ added: 2, failed: [] });
+    expect(await collectNews()).toEqual({ added: 0, failed: [] });
+
+    const [first] = await prisma.newsStory.findMany({ where: { title: 'A' } });
+    expect(first).toMatchObject({ url: 'https://t.co/a?id=1', source: 'TechCabal', status: 'PENDING' });
+  });
+
+  it('ignores old stories and unsafe links, and takes at most five per feed', async () => {
+    serve({
+      TechCabal: rss(
+        item('Old', 'https://t.co/old', hoursAgo(80)),
+        item('Script', 'javascript:alert(1)'),
+        item('Fresh', 'https://t.co/fresh')
+      ),
+      TechCrunch: rss(...[1, 2, 3, 4, 5, 6, 7].map((h) => item(`N${h}`, `https://t.co/${h}`, hoursAgo(h)))),
+    });
+    await collectNews();
+    expect(await saved()).toEqual(['Fresh', 'N1', 'N2', 'N3', 'N4', 'N5']);
+  });
+
+  it('carries on when a feed is down or broken', async () => {
+    serve({ TechCabal: 'down', TechCrunch: '<nonsense', 'GitHub Blog': rss(item('Works', 'https://t.co/w')) });
+    expect(await collectNews()).toEqual({ added: 1, failed: ['TechCabal', 'TechCrunch'] });
+  });
+
+  it('runs about once a day', async () => {
+    serve({ TechCabal: rss(item('A', 'https://t.co/a')) });
+    expect(await collectNewsIfDue()).toMatchObject({ added: 1 });
+    expect(await collectNewsIfDue()).toBeNull();
+
+    await prisma.newsStory.updateMany({ data: { createdAt: hoursAgo(21) } });
+    expect(await collectNewsIfDue()).toMatchObject({ added: 0 });
+  });
+
+  it('shows only what an admin publishes', async () => {
+    const { user } = await createTestUser();
+    await prisma.user.update({ where: { id: user.id }, data: { role: 'ADMIN' } });
+    const admin = (method, path) =>
+      request(app)[method](`/api/admin/news${path}`)
+        .set('Authorization', `Bearer ${jwt.sign({ id: user.id }, process.env.JWT_SECRET)}`);
+    const visible = async () => (await request(app).get('/api/news')).body.stories.map((s) => s.title);
+
+    serve({ TechCabal: rss(item('A', 'https://t.co/a'), item('B', 'https://t.co/b', hoursAgo(2))) });
+    expect((await admin('post', '/fetch')).body.added).toBe(2);
+    expect(await visible()).toEqual([]);
+
+    const { body: [a, b] } = await admin('get', '');
+    await admin('patch', `/${a.id}`).send({ status: 'PUBLISHED' });
+    await admin('patch', `/${b.id}`).send({ status: 'SKIPPED' });
+    expect(await visible()).toEqual(['A']);
+    expect((await admin('get', '')).body).toHaveLength(0);
+    expect((await admin('get', '?status=PUBLISHED')).body).toHaveLength(1);
+
+    await admin('patch', `/${a.id}`).send({ status: 'PENDING' });
+    expect(await visible()).toEqual([]);
+    expect((await admin('patch', `/${a.id}`).send({ status: 'NOPE' })).status).toBe(400);
+    expect((await admin('patch', '/missing').send({ status: 'PUBLISHED' })).status).toBe(404);
+  });
+});

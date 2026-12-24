@@ -14,6 +14,7 @@ import {
   setThreadHidden,
   setUserSuspended
 } from '../controllers/admin.js';
+import { fetchNews, getNewsForReview, setNewsStatus } from '../controllers/news.js';
 import { removeUserAvatar } from '../controllers/users.js';
 
 const router = Router();
@@ -31,6 +32,9 @@ router.patch('/comments/:id', setCommentHidden);
 router.get('/threads', getThreads);
 router.patch('/threads/:id', setThreadHidden);
 router.patch('/replies/:id', setReplyHidden);
+router.get('/news', getNewsForReview);
+router.post('/news/fetch', fetchNews);
+router.patch('/news/:id', setNewsStatus);
 router.get('/users', getUsers);
 router.patch('/users/:id', setUserSuspended);
 router.delete('/users/:id/avatar', removeUserAvatar);
