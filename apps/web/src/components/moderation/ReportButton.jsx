@@ -87,7 +87,7 @@ const ReportDialog = ({ target, what, onClose }) => {
   );
 };
 
-/** `target` is one of { projectId }, { commentId }, { threadId } or { replyId }. Hidden on your own content. */
+/** `target` is one of { projectId }, { commentId }, { threadId }, { replyId } or { opportunityId }. Hidden on your own content. */
 export const ReportButton = ({ target, what, ownerUsername }) => {
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();

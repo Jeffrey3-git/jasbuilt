@@ -23,6 +23,13 @@ export const OPPORTUNITY_TYPES = [
   { id: 'EVENT', label: 'Event' }
 ];
 
+// Fits a job, an internship or a hackathon theme alike
+export const ANY_FIELD = 'Any field';
+export const OPPORTUNITY_FIELDS = [
+  'Software engineering', 'Web development', 'Mobile development', 'Data & AI', 'Cybersecurity',
+  'Cloud & DevOps', 'Networking & IT support', 'UI/UX design', 'Product management', 'Hardware & robotics'
+];
+
 export const LOCATIONS = [
   'Accra', 'Tema', 'Kumasi', 'Takoradi', 'Cape Coast', 'Tamale',
   'Elsewhere in Ghana', 'Remote', 'Outside Ghana'

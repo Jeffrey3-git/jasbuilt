@@ -91,12 +91,13 @@ const SearchBox = ({ label, value, onChange }) => (
   </div>
 );
 
-// The four things people can report. `api` is the admin path that hides one.
+// What people can report. `api` is the admin path that hides one; an opportunity opens its own link.
 const KINDS = {
   project: { api: 'projects', pageOf: (item) => `/projects/${item.id}` },
   comment: { api: 'comments', pageOf: (item) => `/projects/${item.projectId}` },
   thread: { api: 'threads', name: 'discussion', pageOf: (item) => `/discussions/${item.id}` },
   reply: { api: 'replies', pageOf: (item) => `/discussions/${item.threadId}` },
+  opportunity: { api: 'opportunities', hide: { status: 'REJECTED' } },
 };
 const reported = (report) => {
   const kind = Object.keys(KINDS).find((key) => report[key]);
@@ -133,20 +134,22 @@ const ReportsTab = ({ onChange }) => {
         {groups.map((reports) => {
           const [first] = reports;
           const { kind, item } = reported(first);
-          const { api, name = kind, pageOf } = KINDS[kind];
-          const author = item.author ?? item.user;
+          const { api, name = kind, pageOf, hide = { hidden: true } } = KINDS[kind];
+          const author = item.author ?? item.user ?? item.submittedBy;
           const excerpt = item.description ?? item.body;
 
           return (
             <motion.li key={item.id} layout exit={{ opacity: 0, x: 40 }} className="report-item">
               <div className="report-target">
                 <p className="report-kind">
-                  {name} by <Link to={`/profile/${author.username}`}>@{author.username}</Link>
+                  {name} by{' '}
+                  {author ? <Link to={`/profile/${author.username}`}>@{author.username}</Link> : 'a deleted account'}
                   <span className="report-count">
                     {plural(reports.length, 'report')}
                   </span>
                 </p>
                 {item.title ? <h2>{item.title}</h2> : <blockquote>{item.content}</blockquote>}
+                {item.url && <p className="report-excerpt">{item.organization}, {item.url}</p>}
                 {excerpt && <p className="report-excerpt">{excerpt}</p>}
               </div>
 
@@ -163,9 +166,15 @@ const ReportsTab = ({ onChange }) => {
               </ul>
 
               <div className="admin-actions">
-                <Link to={pageOf(item)} className="btn-ghost btn-sm">
-                  <Eye size={14} /> View
-                </Link>
+                {pageOf ? (
+                  <Link to={pageOf(item)} className="btn-ghost btn-sm">
+                    <Eye size={14} /> View
+                  </Link>
+                ) : (
+                  <a href={item.url} target="_blank" rel="noopener noreferrer" className="btn-ghost btn-sm">
+                    <Eye size={14} /> Open link
+                  </a>
+                )}
                 <button
                   type="button"
                   className="btn-ghost btn-sm"
@@ -178,7 +187,7 @@ const ReportsTab = ({ onChange }) => {
                   type="button"
                   className="btn-danger btn-sm"
                   disabled={busy}
-                  onClick={() => run('PATCH', `/api/admin/${api}/${item.id}`, { hidden: true }, `The ${name} is now hidden.`)}
+                  onClick={() => run('PATCH', `/api/admin/${api}/${item.id}`, hide, `The ${name} is now hidden.`)}
                 >
                   <EyeOff size={14} /> Hide {name}
                 </button>
@@ -414,7 +423,7 @@ const OpportunitiesTab = ({ onChange }) => {
                   <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
                   {new Date(item.expiresAt) < new Date() && <span className="admin-tag">closed</span>}
                   <p>
-                    {typeLabel(item.type)}, {item.organization}, {item.location}. Shared by{' '}
+                    {typeLabel(item.type)}, {item.field}, {item.organization}, {item.location}. Shared by{' '}
                     {item.submittedBy ? `@${item.submittedBy.username}` : 'a deleted account'}.
                   </p>
                   <p>

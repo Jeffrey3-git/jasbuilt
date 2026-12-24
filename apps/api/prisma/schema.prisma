@@ -13,6 +13,7 @@ enum Role {
 }
 
 enum ReportReason {
+  SCAM
   SPAM
   OFFENSIVE
   STOLEN
@@ -177,11 +178,15 @@ model Report {
   replyId    String?
   reply      Reply?   @relation(fields: [replyId], references: [id], onDelete: Cascade)
 
+  opportunityId String?
+  opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
   // One report per person per item
   @@unique([reporterId, projectId])
   @@unique([reporterId, commentId])
   @@unique([reporterId, threadId])
   @@unique([reporterId, replyId])
+  @@unique([reporterId, opportunityId])
   @@index([status, createdAt])
 }
 
@@ -223,6 +228,7 @@ model Opportunity {
   title         String
   organization  String
   type          OpportunityType
+  field         String            @default("Any field") // Kind of work, such as Cybersecurity
   location      String
   description   String
   url           String
@@ -234,6 +240,7 @@ model Opportunity {
   createdAt     DateTime          @default(now())
   submittedById String?
   submittedBy   User?             @relation(fields: [submittedById], references: [id], onDelete: SetNull)
+  reports       Report[]
 
   @@index([status, expiresAt])
   @@index([submittedById])

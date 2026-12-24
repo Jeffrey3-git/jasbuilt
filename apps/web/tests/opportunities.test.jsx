@@ -1,13 +1,13 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from '../src/App';
 
 const json = (body, status = 200) =>
   Promise.resolve({ ok: status < 300, status, json: () => Promise.resolve(body) });
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString();
 const item = (extra) => ({
-  id: 'o1', title: 'Hack Accra', organization: 'Acme', type: 'HACKATHON', location: 'Accra', description: 'Build.',
+  id: 'o1', title: 'Hack Accra', organization: 'Acme', type: 'HACKATHON', field: 'Cybersecurity', location: 'Accra', description: 'Build.',
   url: 'https://example.com/hack', tags: ['React'], deadline: inDays(3.5), eventDate: inDays(20), expiresAt: inDays(3.5), ...extra,
 });
 
@@ -35,15 +35,17 @@ describe('opportunities', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('lists open opportunities and filters by type', async () => {
+  it('lists open opportunities and filters by field', async () => {
     start('/opportunities', { 'GET /api/opportunities': () => json({ opportunities: [item()], hasMore: false }) });
 
     const link = await screen.findByRole('link', { name: 'Register for Hack Accra' });
     expect(link).toHaveAttribute('href', 'https://example.com/hack');
     expect(screen.getByText('Closes in 3 days')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Filter by type'), { target: { value: 'HACKATHON' } });
-    await waitFor(() => expect(calls).toContainEqual(['GET /api/opportunities', { type: 'HACKATHON' }]));
+    expect(screen.getByText('Hackathon / Cybersecurity')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Filter by field'), { target: { value: 'Data & AI' } });
+    await waitFor(() => expect(calls).toContainEqual(['GET /api/opportunities', { field: 'Data & AI' }]));
   });
 
   it('sends a shared opportunity for review', async () => {
@@ -56,6 +58,7 @@ describe('opportunities', () => {
     await screen.findByLabelText('Role');
     expect(screen.queryByLabelText('Event date')).not.toBeInTheDocument();
     fill('Type', 'HACKATHON');
+    fill('Theme', 'Cybersecurity');
     fill('Name', 'Hack Accra');
     fill('Organiser', 'Acme');
     fill('Link to register', 'https://example.com/hack');
@@ -65,7 +68,7 @@ describe('opportunities', () => {
 
     expect(await screen.findByText('Thanks! It goes live once an admin has checked it.')).toBeInTheDocument();
     const [, body] = calls.find(([route]) => route === 'POST /api/opportunities');
-    expect(body).toMatchObject({ type: 'HACKATHON', title: 'Hack Accra', eventDate: '2099-01-10', location: 'Accra' });
+    expect(body).toMatchObject({ type: 'HACKATHON', field: 'Cybersecurity', title: 'Hack Accra', eventDate: '2099-01-10', location: 'Accra' });
   });
 
   it('lets an admin approve one', async () => {
@@ -83,5 +86,27 @@ describe('opportunities', () => {
 
     expect(await screen.findByText('All caught up')).toBeInTheDocument();
     expect(calls).toContainEqual(['PATCH /api/admin/opportunities/o1', { status: 'PUBLISHED' }]);
+  });
+
+  it('lets a student report one and an admin take it down', async () => {
+    start('/opportunities', {
+      'GET /api/opportunities': () => json({ opportunities: [item()], hasMore: false }),
+      'POST /api/reports': () => json({}, 201),
+    }, { id: 'u1', username: 'ama', role: 'STUDENT' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Report this opportunity' }));
+    fireEvent.click(screen.getByLabelText('Scam or fake offer'));
+    fireEvent.click(screen.getByRole('button', { name: 'Send report', hidden: true }));
+    expect(await screen.findByText('Report sent')).toBeInTheDocument();
+    expect(calls).toContainEqual(['POST /api/reports', { opportunityId: 'o1', reason: 'SCAM', details: '' }]);
+    cleanup();
+
+    // The account that shared it may be gone
+    const report = { id: 'r1', reason: 'SCAM', createdAt: inDays(0), reporter: { username: 'ama' }, opportunity: item({ submittedBy: null }) };
+    start('/admin', {
+      'GET /api/admin/reports': () => json([report]),
+      'PATCH /api/admin/opportunities/o1': () => json({}),
+    }, { id: 'u2', username: 'boss', role: 'ADMIN' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide opportunity' }));
+    await waitFor(() => expect(calls).toContainEqual(['PATCH /api/admin/opportunities/o1', { status: 'REJECTED' }]));
   });
 });
