@@ -55,12 +55,15 @@ describe('opportunities', () => {
     const admin = await signIn('ADMIN');
     const post = (body) => admin('post', '/opportunities').send(job(body));
     await post({ deadline: day(20) });
-    await post({ title: 'Hack Accra', type: 'HACKATHON', location: 'Kumasi', tags: [], eventDate: day(10), deadline: day(5) });
+    await post({ title: 'Hack Accra', type: 'HACKATHON', location: 'Kumasi', tags: [], field: 'Cybersecurity', eventDate: day(10), deadline: day(5) });
     await post({ title: 'Later', type: 'JOB', deadline: day(30) });
 
     expect(await listed()).toEqual(['Later', 'Hack Accra', 'Frontend intern']);
     expect(await listed('?type=HACKATHON')).toEqual(['Hack Accra']);
-    expect(await listed('?location=Accra&tag=React&type=JOB')).toEqual(['Later']);
+    expect(await listed('?location=Accra&type=JOB')).toEqual(['Later']);
+    // Listings open to any field show up under every field
+    expect(await listed('?field=Data%20%26%20AI')).toEqual(['Later', 'Frontend intern']);
+    expect(await listed('?field=Cybersecurity&type=HACKATHON')).toEqual(['Hack Accra']);
     expect(await listed('?q=acme&sort=closing')).toEqual(['Hack Accra', 'Frontend intern', 'Later']);
   });
 
@@ -94,5 +97,32 @@ describe('opportunities', () => {
     const student = await signIn();
     for (let i = 0; i < 5; i++) await student('post', '/opportunities').send(job());
     expect((await student('post', '/opportunities').send(job())).status).toBe(429);
+  });
+
+  it('lets people report one, and settles the reports when it is taken down', async () => {
+    const admin = await signIn('ADMIN');
+    const student = await signIn();
+    const [a, b] = [
+      (await student('post', '/opportunities').send(job())).body,
+      (await admin('post', '/opportunities').send(job({ title: 'Other' }))).body,
+    ];
+    const reader = await signIn();
+    const report = (as, id) => as('post', '/reports').send({ opportunityId: id, reason: 'SCAM', details: 'Asked for money' });
+
+    expect((await report(reader, a.id)).status).toBe(404); // Still waiting for review
+    await admin('patch', `/admin/opportunities/${a.id}`).send({ status: 'PUBLISHED' });
+    expect((await report(student, a.id)).status).toBe(400); // Their own
+    expect((await report(reader, a.id)).status).toBe(201);
+    expect((await report(reader, a.id)).status).toBe(409);
+    expect((await report(reader, b.id)).status).toBe(201);
+
+    const open = async () => (await admin('get', '/admin/reports')).body;
+    const [first] = await open();
+    expect(first).toMatchObject({ reason: 'SCAM', opportunity: { title: 'Frontend intern', url: 'https://acme.com/apply' } });
+
+    await admin('post', `/admin/reports/${first.id}/dismiss`);
+    expect((await open()).map((r) => r.opportunity.title)).toEqual(['Other']); // Only that one is closed
+    await admin('patch', `/admin/opportunities/${b.id}`).send({ status: 'REJECTED' });
+    expect(await open()).toEqual([]);
   });
 });

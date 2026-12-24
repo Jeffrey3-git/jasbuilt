@@ -10,6 +10,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const TYPES = ['INTERNSHIP', 'JOB', 'NATIONAL_SERVICE', 'HACKATHON', 'EVENT'];
 const DATED_TYPES = ['HACKATHON', 'EVENT'];
 const STATUSES = ['PENDING', 'PUBLISHED', 'REJECTED'];
+const ANY_FIELD = 'Any field'; // Open to everyone, so it matches every field filter
 const LIMITS = { title: 120, organization: 80, location: 60, description: 1000 };
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
@@ -45,6 +46,9 @@ const readSubmission = (body) => {
   data.url = cleanUrl(text(body.url));
   if (!data.url) return { message: 'Add a full link that starts with https://' };
 
+  data.field = text(body.field) || ANY_FIELD;
+  if (data.field.length > 40) return { message: 'Choose a field from the list.' };
+
   const tags = Array.isArray(body.tags) ? body.tags.map(text).filter(Boolean) : [];
   data.tags = [...new Set(tags)];
   if (data.tags.length > 5 || data.tags.some((tag) => tag.length > 30)) return { message: 'Pick up to 5 technologies.' };
@@ -65,7 +69,7 @@ const readSubmission = (body) => {
 };
 
 /**
- * @route   GET /api/opportunities?type=&location=&tag=&q=&sort=newest|closing&page=
+ * @route   GET /api/opportunities?type=&location=&field=&q=&sort=newest|closing&page=
  * @desc    Approved opportunities that are still open
  * @access  Public
  */
@@ -73,7 +77,7 @@ export const getOpportunities = async (req, res, next) => {
   try {
     const { type, sort } = req.query;
     const location = text(req.query.location);
-    const tag = text(req.query.tag);
+    const field = text(req.query.field);
     const q = text(req.query.q);
     const page = Math.min(Math.max(Number.parseInt(req.query.page, 10) || 1, 1), 1000);
 
@@ -83,14 +87,14 @@ export const getOpportunities = async (req, res, next) => {
         expiresAt: { gte: new Date() },
         ...(TYPES.includes(type) && { type }),
         ...(location && { location }),
-        ...(tag && { tags: { has: tag } }),
+        ...(field && { field: { in: [field, ANY_FIELD] } }),
         ...(q && { OR: [{ title: contains(q) }, { organization: contains(q) }, { description: contains(q) }] })
       },
       orderBy: sort === 'closing' ? SORTS.closing : SORTS.newest,
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE + 1, // One extra tells us whether there is another page
       select: {
-        id: true, title: true, organization: true, type: true, location: true, description: true,
+        id: true, title: true, organization: true, type: true, field: true, location: true, description: true,
         url: true, tags: true, deadline: true, eventDate: true, createdAt: true
       }
     });
@@ -150,7 +154,20 @@ export const setOpportunityStatus = async (req, res, next) => {
   try {
     const { status } = req.body ?? {};
     if (!STATUSES.includes(status)) return res.status(400).json({ message: 'Choose a valid status.' });
-    res.json(await prisma.opportunity.update({ where: { id: req.params.id }, data: { status } }));
+    const { id } = req.params;
+    const [updated] = await prisma.$transaction([
+      prisma.opportunity.update({ where: { id }, data: { status } }),
+      // Taking it down settles the open reports about it.
+      ...(status === 'REJECTED'
+        ? [
+            prisma.report.updateMany({
+              where: { opportunityId: id, status: 'OPEN' },
+              data: { status: 'ACTIONED', resolvedAt: new Date() }
+            })
+          ]
+        : [])
+    ]);
+    res.json(updated);
   } catch (error) {
     if (error.code === 'P2025') return res.status(404).json({ message: 'Opportunity not found.' });
     next(error);

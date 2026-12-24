@@ -2,13 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Building2, CalendarDays, ChevronDown, Clock, MapPin, Plus, Search } from 'lucide-react';
-import { LOCATIONS, OPPORTUNITY_TYPES, TECH_TAGS } from '@shared/index';
+import { LOCATIONS, OPPORTUNITY_FIELDS, OPPORTUNITY_TYPES } from '@shared/index';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { apiGet } from '../lib/api';
 import { formatDay } from '../lib/time';
 import { PageHeader } from '../components/layout/PageHeader';
+import { ReportButton } from '../components/moderation/ReportButton';
 import { SafetyNotice } from '../components/opportunities/SafetyNotice';
 import { trackPointer } from '../components/projects/ProjectCard';
 import { SkeletonRows } from '../components/ui/Skeleton';
@@ -37,7 +38,7 @@ const OpportunityCard = ({ item }) => {
     <motion.li variants={cardVariants} className="opp-card" onPointerMove={trackPointer}>
       <div className="opp-main">
         <span className={`opp-type ${event ? 'is-event' : ''}`}>
-          {OPPORTUNITY_TYPES.find((type) => type.id === item.type)?.label}
+          {OPPORTUNITY_TYPES.find((type) => type.id === item.type)?.label} / {item.field}
         </span>
         <h2>{item.title}</h2>
         <ul className="opp-facts">
@@ -68,6 +69,7 @@ const OpportunityCard = ({ item }) => {
           {event ? 'Register' : 'Apply'} <ArrowUpRight size={15} strokeWidth={2.5} />
         </a>
         <span>on {new URL(item.url).hostname}</span>
+        <ReportButton target={{ opportunityId: item.id }} what="opportunity" />
       </div>
     </motion.li>
   );
@@ -114,7 +116,7 @@ export const Opportunities = () => {
   const [reloadKey, setReloadKey] = useState(0);
   const retry = useCallback(() => setReloadKey((k) => k + 1), []);
 
-  const active = { type: get('type'), location: get('location'), tag: get('tag'), q: query };
+  const active = { type: get('type'), location: get('location'), field: get('field'), q: query };
   const filtered = Object.values(active).some(Boolean);
   const filters = new URLSearchParams(
     Object.entries({ ...active, sort: get('sort') }).filter(([, value]) => value)
@@ -220,9 +222,9 @@ export const Opportunities = () => {
           <option value="">Anywhere</option>
           {LOCATIONS.map((place) => <option key={place}>{place}</option>)}
         </FilterSelect>
-        <FilterSelect label="Filter by technology" value={active.tag} onChange={setParam('tag')}>
-          <option value="">All tech</option>
-          {TECH_TAGS.map((tag) => <option key={tag}>{tag}</option>)}
+        <FilterSelect label="Filter by field" value={active.field} onChange={setParam('field')}>
+          <option value="">All fields</option>
+          {OPPORTUNITY_FIELDS.map((field) => <option key={field}>{field}</option>)}
         </FilterSelect>
         <FilterSelect label="Sort opportunities" value={get('sort')} onChange={setParam('sort')}>
           <option value="">Newest</option>

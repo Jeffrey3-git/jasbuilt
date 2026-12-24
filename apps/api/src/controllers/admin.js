@@ -41,7 +41,10 @@ export const getReports = async (req, res, next) => {
         project: { select: { id: true, title: true, description: true, imageUrl: true, author: authorSelect } },
         comment: { select: { id: true, content: true, projectId: true, user: authorSelect } },
         thread: { select: { id: true, title: true, body: true, author: authorSelect } },
-        reply: { select: { id: true, content: true, threadId: true, user: authorSelect } }
+        reply: { select: { id: true, content: true, threadId: true, user: authorSelect } },
+        opportunity: {
+          select: { id: true, title: true, description: true, organization: true, url: true, submittedBy: authorSelect }
+        }
       }
     });
     res.json(reports);
@@ -62,6 +65,7 @@ export const dismissReport = async (req, res, next) => {
         commentId: report.commentId,
         threadId: report.threadId,
         replyId: report.replyId,
+        opportunityId: report.opportunityId,
         status: 'OPEN'
       },
       data: { status: 'DISMISSED', resolvedAt: new Date() }

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Send } from 'lucide-react';
-import { LOCATIONS, OPPORTUNITY_TYPES, TECH_TAGS } from '@shared/index';
+import { ANY_FIELD, LOCATIONS, OPPORTUNITY_FIELDS, OPPORTUNITY_TYPES, TECH_TAGS } from '@shared/index';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -18,7 +18,7 @@ export const NewOpportunity = () => {
   const toast = useToast();
   const isAdmin = user?.role === 'ADMIN';
   const [form, setForm] = useState({
-    type: 'INTERNSHIP', title: '', organization: '', location: 'Accra',
+    type: 'INTERNSHIP', field: '', title: '', organization: '', location: 'Accra',
     url: '', description: '', eventDate: '', deadline: '', tags: [],
   });
   const [sending, setSending] = useState(false);
@@ -82,6 +82,15 @@ export const NewOpportunity = () => {
         </div>
 
         <div className="form-group">
+          <label htmlFor="opp-field">{isEvent ? 'Theme' : 'Field'}</label>
+          <select {...field('field')} required>
+            <option value="" disabled>Choose the closest one</option>
+            <option>{ANY_FIELD}</option>
+            {OPPORTUNITY_FIELDS.map((name) => <option key={name}>{name}</option>)}
+          </select>
+        </div>
+
+        <div className="form-group">
           <label htmlFor="opp-title">{isEvent ? 'Name' : 'Role'}</label>
           <input
             {...field('title')}
@@ -130,7 +139,7 @@ export const NewOpportunity = () => {
 
         <div className="form-group" role="group" aria-labelledby="opp-tags">
           <span id="opp-tags" className="form-label">
-            Tech <span className="optional">optional, up to {MAX_TAGS}</span>
+            Tech used <span className="optional">optional, up to {MAX_TAGS}</span>
           </span>
           <div className="tags-grid">
             {TECH_TAGS.map((tag) => {
