@@ -41,15 +41,20 @@ export async function apiGet(path, { signal, token } = {}) {
 export const errorText = (data, fallback) =>
   data?.message || (typeof data?.error === 'string' ? data.error : null) || fallback;
 
-/** Authenticated write. Returns the response data or throws an Error with a readable message. */
+/** Authenticated write; `body` is an object (sent as JSON) or FormData. Returns the response data or throws an Error with a readable message. */
 export async function apiSend(method, path, { token, body } = {}) {
+  const isForm = body instanceof FormData;
   let response;
 
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: body ? JSON.stringify(body) : undefined,
+      headers: {
+        // The browser sets the type itself for forms, with the boundary it needs.
+        ...(!isForm && { 'Content-Type': 'application/json' }),
+        Authorization: `Bearer ${token}`,
+      },
+      body: isForm || !body ? body : JSON.stringify(body),
     });
   } catch {
     throw new Error('Could not reach the server.');

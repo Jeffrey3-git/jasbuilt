@@ -24,3 +24,22 @@ const storage = new CloudinaryStorage({
 
 // Create the Multer upload instances
 export const uploadImage = multer({ storage: storage });
+
+const AVATAR_MAX_MB = 5;
+const avatarUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: AVATAR_MAX_MB * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, done) => done(null, ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)),
+}).single('avatar');
+
+/** Reads the photo into memory and answers bad uploads with a clear 400. */
+export const readAvatar = (req, res, next) =>
+  avatarUpload(req, res, (error) => {
+    if (error?.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({ message: `Choose a photo smaller than ${AVATAR_MAX_MB} MB.` });
+    }
+    if (error instanceof multer.MulterError || (!error && !req.file)) {
+      return res.status(400).json({ message: 'Choose a JPG, PNG or WebP photo.' });
+    }
+    next(error);
+  });

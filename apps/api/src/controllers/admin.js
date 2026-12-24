@@ -133,6 +133,7 @@ export const getUsers = async (req, res, next) => {
         username: true,
         name: true,
         school: true,
+        avatarUrl: true,
         role: true,
         suspendedAt: true,
         createdAt: true,

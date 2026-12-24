@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
+import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { apiGet, apiSend } from '../lib/api';
 import { responsiveImage } from '../lib/image';
 import { PageHeader } from '../components/layout/PageHeader';
+import { Avatar } from '../components/ui/Avatar';
 import { SkeletonRows } from '../components/ui/Skeleton';
 import { RequestError, StatusState } from '../components/ui/StatusState';
 import { REPORT_REASONS } from '../components/moderation/reasons';
@@ -246,15 +247,28 @@ const UsersTab = ({ onChange }) => {
         <ul className="admin-list">
           {data.map((user) => (
             <li key={user.id} className={user.suspendedAt ? 'is-off' : ''}>
-              <span className="comment-avatar" aria-hidden="true">
-                {user.username.slice(0, 1).toUpperCase()}
-              </span>
+              <Avatar user={user} />
               <div className="admin-main">
                 <Link to={`/profile/${user.username}`}>@{user.username}</Link>
                 <p>
                   {user.name}, {user.school}. {plural(user._count.projects, 'build')}, {plural(user._count.comments, 'comment')}
                 </p>
               </div>
+              {user.avatarUrl && (
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  disabled={busy}
+                  aria-label={`Remove photo of @${user.username}`}
+                  onClick={() => {
+                    if (!window.confirm(`Remove @${user.username}'s photo? Their initials will show instead.`)) return;
+                    run('DELETE', `/api/admin/users/${user.id}/avatar`, undefined, `Removed @${user.username}'s photo.`);
+                  }}
+                >
+                  <ImageOff size={14} />
+                  Remove photo
+                </button>
+              )}
               {user.role === 'ADMIN' ? (
                 <span className="admin-tag brand">Admin</span>
               ) : (

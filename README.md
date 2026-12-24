@@ -32,6 +32,7 @@ A portfolio showcase platform for Ghanaian student developers — discover, upvo
 - **Leaderboard** — projects ranked by upvotes, with podium styling for the top 3.
 - **Shareable project pages** — every project has its own `/projects/:id` route with a copy-link button, instead of being locked behind a modal.
 - **Responsive navigation** — collapses into a mobile menu below 768px.
+- **Profile photos** — upload, replace or remove your photo in Settings; initials show when there is none.
 - **Moderation** — anyone can report a project or comment; admins get a dashboard to review reports, hide or restore content, and suspend accounts. Access is enforced by the API on every request.
 - **JWT authentication** — registration and login with bcrypt-hashed passwords.
 

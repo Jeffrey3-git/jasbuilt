@@ -4,6 +4,7 @@ import { motion, useScroll, useSpring } from 'motion/react';
 import { Trophy, Menu, X, LayoutGrid, LogOut, Plus, ShieldCheck, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
+import { Avatar } from '../ui/Avatar';
 
 const NavItem = ({ to, icon: Icon, children, onClick, end }) => (
   <NavLink to={to} end={end} onClick={onClick} className="nav-link">
@@ -69,9 +70,7 @@ export const Navbar = () => {
 
           {isAuthenticated && (
             <NavItem to={`/profile/${user?.username}`} onClick={closeMenu}>
-              <span className="nav-avatar" aria-hidden="true">
-                {(user?.username || '?').slice(0, 1).toUpperCase()}
-              </span>
+              <Avatar user={user} className="nav-avatar" />
               @{user?.username}
             </NavItem>
           )}

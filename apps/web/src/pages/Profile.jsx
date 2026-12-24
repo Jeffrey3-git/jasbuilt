@@ -1,23 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Rocket, LogOut } from 'lucide-react';
+import { Rocket, LogOut, Settings } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { apiGet } from '../lib/api';
 import { ProjectCard, gridVariants } from '../components/projects/ProjectCard';
+import { Avatar } from '../components/ui/Avatar';
 import { LoadingState, StatusState, RequestError } from '../components/ui/StatusState';
 
 const ease = [0.22, 1, 0.36, 1];
-
-const initialsOf = (name = '', fallback = '?') =>
-  name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('') || fallback.slice(0, 2).toUpperCase();
 
 export function Profile() {
   const { username } = useParams();
@@ -124,13 +117,7 @@ export function Profile() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease }}
       >
-        <div className="profile-avatar">
-          {profile.avatarUrl ? (
-            <img src={profile.avatarUrl} alt="" />
-          ) : (
-            <span>{initialsOf(profile.name, profile.username)}</span>
-          )}
-        </div>
+        <Avatar user={profile} className="profile-avatar" letters={2} width={208} />
 
         <div className="profile-identity">
           <p className="page-command">
@@ -141,6 +128,12 @@ export function Profile() {
             @{profile.username}
             {profile.school && <span className="profile-school">{profile.school}</span>}
           </p>
+          {isOwnProfile && (
+            <Link to="/settings" className="btn-ghost btn-sm profile-settings">
+              <Settings size={14} strokeWidth={2.25} />
+              {profile.avatarUrl ? 'Settings' : 'Add a photo'}
+            </Link>
+          )}
         </div>
 
         <dl className="profile-stats">

@@ -141,7 +141,7 @@ export const getProjectById = async (req, res, next) => {
         comments: {
           where: visible,
           include: { 
-            user: { select: { username: true, name: true } } 
+            user: { select: { username: true, name: true, avatarUrl: true } } 
           },
           orderBy: { createdAt: 'desc' }
         },
