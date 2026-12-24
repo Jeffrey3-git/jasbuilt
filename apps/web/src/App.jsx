@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { ToastProvider } from './hooks/useToast';
+import { useSessionRefresh } from './hooks/useSessionRefresh';
 
 import { Home } from './pages/Home';
 import { Navbar } from './components/layout/Navbar';
@@ -23,6 +24,9 @@ const Profile = lazy(() => loadPages.profile().then((m) => ({ default: m.Profile
 const Leaderboard = lazy(() => loadPages.leaderboard().then((m) => ({ default: m.Leaderboard })));
 const ProjectDetail = lazy(() => loadPages.project().then((m) => ({ default: m.ProjectDetail })));
 
+// Left out of loadPages: only admins ever need it.
+const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
+
 // Fetch the other pages once the first has settled, so navigation stays instant.
 const usePreloadPages = () => {
   useEffect(() => {
@@ -39,6 +43,18 @@ const ProtectedRoute = ({ children }) => {
   return isAuthenticated
     ? children
     : <Navigate to="/auth" replace />;
+};
+
+// Only decides what to show; the API enforces admin access itself.
+const AdminRoute = ({ children }) => {
+  const { user } = useAuth();
+
+  return user?.role === 'ADMIN' ? children : <Navigate to="/" replace />;
+};
+
+const SessionRefresh = () => {
+  useSessionRefresh();
+  return null;
 };
 
 const pageTransition = {
@@ -76,6 +92,14 @@ const AnimatedRoutes = () => {
             <Route path="/profile/:username" element={<Profile />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
+            <Route
+              path="/admin"
+              element={
+                <AdminRoute>
+                  <Admin />
+                </AdminRoute>
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
@@ -94,6 +118,7 @@ function App() {
         <ToastProvider>
           <BrowserRouter>
             <div className="app-shell">
+              <SessionRefresh />
               <Navbar />
 
               <div className="app-content">

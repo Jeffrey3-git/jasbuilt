@@ -15,7 +15,8 @@ import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { responsiveImage } from '../lib/image';
-import { apiGet, API_URL } from '../lib/api';
+import { apiGet, apiSend } from '../lib/api';
+import { ReportButton } from '../components/moderation/ReportButton';
 import { UpvoteButton } from '../components/ui/UpvoteButton';
 import { LoadingState, RequestError } from '../components/ui/StatusState';
 
@@ -88,17 +89,10 @@ export const ProjectDetail = () => {
 
     setPosting(true);
     try {
-      const res = await fetch(`${API_URL}/api/projects/${id}/comments`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ content: commentText }),
+      const data = await apiSend('POST', `/api/projects/${id}/comments`, {
+        token,
+        body: { content: commentText },
       });
-
-      const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.message || 'Could not post your comment.');
 
       // Fill in the author locally in case the API response omits it.
       const newComment = { ...data, user: data.user || { username: user?.username, name: user?.name } };
@@ -106,7 +100,7 @@ export const ProjectDetail = () => {
       setCommentText('');
       toast.success('Comment posted.');
     } catch (err) {
-      toast.error(err.message === 'Failed to fetch' ? 'Could not reach the server.' : err.message);
+      toast.error(err.message);
     } finally {
       setPosting(false);
     }
@@ -156,6 +150,13 @@ export const ProjectDetail = () => {
         <ArrowLeft size={16} strokeWidth={2.25} />
         Back to feed
       </Link>
+
+      {project.hiddenAt && (
+        <p className="hidden-notice" role="status">
+          <strong>This project is hidden.</strong> An admin removed it from public view. Only its author and admins can
+          see this page.
+        </p>
+      )}
 
       <motion.header
         className="detail-header"
@@ -279,6 +280,11 @@ export const ProjectDetail = () => {
                         <p className="comment-meta">
                           <Link to={`/profile/${comment.user?.username}`}>@{comment.user?.username}</Link>
                           {comment.createdAt && <span>{timeAgo(comment.createdAt)}</span>}
+                          <ReportButton
+                            target={{ commentId: comment.id }}
+                            what="comment"
+                            ownerUsername={comment.user?.username}
+                          />
                         </p>
                         <p className="comment-text">{comment.content}</p>
                       </div>
@@ -317,6 +323,7 @@ export const ProjectDetail = () => {
               ))}
             </div>
           )}
+          <ReportButton target={{ projectId: project.id }} what="project" ownerUsername={project.author?.username} />
         </aside>
       </motion.div>
     </div>

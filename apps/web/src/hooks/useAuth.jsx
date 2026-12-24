@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -21,15 +21,21 @@ export const AuthProvider = ({ children }) => {
     setUser(userData);
   };
 
-  const logoutSession = () => {
+  // Refreshes the saved profile without touching the token.
+  const updateUser = useCallback((userData) => {
+    localStorage.setItem('jasbuilt_user', JSON.stringify(userData));
+    setUser(userData);
+  }, []);
+
+  const logoutSession = useCallback(() => {
     localStorage.removeItem('jasbuilt_token');
     localStorage.removeItem('jasbuilt_user');
     setToken(null);
     setUser(null);
-  };
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, loginSession, logoutSession, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, token, loading, loginSession, updateUser, logoutSession, isAuthenticated: !!user }}>
       {/* Guard prevents children from rendering briefly with partial/unloaded state values */}
       {!loading && children}
     </AuthContext.Provider>

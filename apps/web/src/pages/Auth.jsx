@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { errorText } from '../lib/api';
 import { TechBackdrop } from '../components/ui/TechBackdrop';
 import { GH_SCHOOLS } from '@shared/index';
 import { AUTHOR } from '../config/author';
@@ -54,7 +55,7 @@ export const Auth = ({ isRegisterMode = false }) => {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.message || 'Sign-in failed. Please try again.');
+        throw new Error(errorText(data, 'Sign-in failed. Please try again.'));
       }
 
       loginSession(data.user, data.token);

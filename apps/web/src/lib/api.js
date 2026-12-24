@@ -36,3 +36,26 @@ export async function apiGet(path, { signal, token } = {}) {
     message: data?.message || `Request failed (${response.status}).`,
   };
 }
+
+/** The API's readable error text, whichever field it used. */
+export const errorText = (data, fallback) =>
+  data?.message || (typeof data?.error === 'string' ? data.error : null) || fallback;
+
+/** Authenticated write. Returns the response data or throws an Error with a readable message. */
+export async function apiSend(method, path, { token, body } = {}) {
+  let response;
+
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error('Could not reach the server.');
+  }
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(errorText(data, 'Something went wrong. Please try again.'));
+  return data;
+}
