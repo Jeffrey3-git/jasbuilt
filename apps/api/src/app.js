@@ -5,6 +5,7 @@ import helmet from 'helmet';
 
 import authRouter from './routes/auth.js';
 import projectRoutes from './routes/projects.js';
+import { createOpportunity, getOpportunities } from './controllers/opportunities.js';
 import discussionRoutes from './routes/discussions.js';
 import { getNews } from './controllers/news.js';
 import userRoutes from './routes/users.js';
@@ -54,6 +55,8 @@ app.use('/api/auth', authRouter);
 app.use('/api/projects', projectRoutes);
 app.use('/api/discussions', discussionRoutes);
 app.get('/api/news', getNews);
+app.get('/api/opportunities', getOpportunities);
+app.post('/api/opportunities', protect, createOpportunity);
 app.use('/api/users', userRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.post('/api/reports', protect, createReport);

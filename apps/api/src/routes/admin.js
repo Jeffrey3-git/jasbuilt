@@ -15,6 +15,7 @@ import {
   setUserSuspended
 } from '../controllers/admin.js';
 import { fetchNews, getNewsForReview, postNews, setNewsStatus } from '../controllers/news.js';
+import { getOpportunitiesForReview, setOpportunityStatus } from '../controllers/opportunities.js';
 import { removeUserAvatar } from '../controllers/users.js';
 
 const router = Router();
@@ -36,6 +37,8 @@ router.get('/news', getNewsForReview);
 router.post('/news', postNews);
 router.post('/news/fetch', fetchNews);
 router.patch('/news/:id', setNewsStatus);
+router.get('/opportunities', getOpportunitiesForReview);
+router.patch('/opportunities/:id', setOpportunityStatus);
 router.get('/users', getUsers);
 router.patch('/users/:id', setUserSuspended);
 router.delete('/users/:id/avatar', removeUserAvatar);

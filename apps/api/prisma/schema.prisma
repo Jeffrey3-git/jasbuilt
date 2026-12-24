@@ -52,6 +52,7 @@ model User {
   threadUpvotes ThreadUpvote[]
 
   @@index([username]) // Fast lookups for profile pages (/profile/jas)
+  opportunities Opportunity[]
 }
 
 model Project {
@@ -201,4 +202,39 @@ model NewsStory {
   createdAt   DateTime   @default(now())
 
   @@index([status, publishedAt(sort: Desc)])
+}
+
+enum OpportunityType {
+  INTERNSHIP
+  JOB
+  NATIONAL_SERVICE
+  HACKATHON
+  EVENT
+}
+
+enum OpportunityStatus {
+  PENDING // Waiting for an admin
+  PUBLISHED
+  REJECTED
+}
+
+model Opportunity {
+  id            String            @id @default(uuid())
+  title         String
+  organization  String
+  type          OpportunityType
+  location      String
+  description   String
+  url           String
+  tags          String[]
+  deadline      DateTime? // Last day to apply or register
+  eventDate     DateTime? // Hackathons and events only
+  expiresAt     DateTime // When it leaves the public list
+  status        OpportunityStatus @default(PENDING)
+  createdAt     DateTime          @default(now())
+  submittedById String?
+  submittedBy   User?             @relation(fields: [submittedById], references: [id], onDelete: SetNull)
+
+  @@index([status, expiresAt])
+  @@index([submittedById])
 }

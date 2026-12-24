@@ -15,3 +15,7 @@ export const timeAgo = (iso) => {
   }
   return 'just now';
 };
+
+/** A deadline or event day. They are saved as the end of the day in Ghana, so read them in the same time zone. */
+export const formatDay = (iso) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
