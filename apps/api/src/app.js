@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 
 import authRouter from './routes/auth.js';
 import projectRoutes from './routes/projects.js';
+import discussionRoutes from './routes/discussions.js';
 import userRoutes from './routes/users.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import adminRoutes from './routes/admin.js';
@@ -60,6 +61,7 @@ app.use('/api/', apiLimiter);
 // Route Mount Blocks
 app.use('/api/auth', authRouter);
 app.use('/api/projects', projectRoutes);
+app.use('/api/discussions', discussionRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.post('/api/reports', protect, createReport);

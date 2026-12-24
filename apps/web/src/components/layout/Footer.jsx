@@ -51,6 +51,7 @@ export const Footer = () => {
           <nav className="footer-column" aria-label="Explore">
             <h3>// explore</h3>
             <Link to="/">Feed</Link>
+            <Link to="/discussions">Discussions</Link>
             <Link to="/leaderboard">Leaderboard</Link>
           </nav>
 

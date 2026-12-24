@@ -16,28 +16,13 @@ import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { responsiveImage } from '../lib/image';
 import { apiGet, apiSend } from '../lib/api';
+import { timeAgo } from '../lib/time';
 import { ReportButton } from '../components/moderation/ReportButton';
 import { Avatar } from '../components/ui/Avatar';
 import { UpvoteButton } from '../components/ui/UpvoteButton';
 import { LoadingState, RequestError } from '../components/ui/StatusState';
 
 const ease = [0.22, 1, 0.36, 1];
-
-const timeAgo = (iso) => {
-  if (!iso) return '';
-  const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
-  const units = [
-    ['y', 31536000],
-    ['mo', 2592000],
-    ['d', 86400],
-    ['h', 3600],
-    ['m', 60],
-  ];
-  for (const [label, size] of units) {
-    if (seconds >= size) return `${Math.floor(seconds / size)}${label} ago`;
-  }
-  return 'just now';
-};
 
 export const ProjectDetail = () => {
   const { id } = useParams();

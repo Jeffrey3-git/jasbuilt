@@ -106,6 +106,37 @@ describe('moderation', () => {
     expect(calls).toContainEqual(['PATCH /api/admin/comments/c1', { hidden: false }]);
   });
 
+  it('hides a reported reply and restores it from the hidden list', async () => {
+    const author = { username: 'kofi' };
+    const reply = { ...report('r1', 'ama'), project: null, reply: { id: 'y1', content: 'Rude reply', threadId: 't1', user: author } };
+    let open = [reply];
+    let hidden = [];
+    start('/admin', {
+      user: boss,
+      routes: {
+        'GET /api/auth/me': () => json({ user: boss }),
+        'GET /api/admin/reports': () => json(open),
+        'GET /api/admin/comments': () => json(hidden),
+        'PATCH /api/admin/replies/y1': () => {
+          hidden = open.length
+            ? [{ ...reply.reply, hiddenAt: '2026-12-02T00:00:00Z', thread: { id: 't1', title: 'Docs?' } }]
+            : [];
+          open = [];
+          return json({ id: 'y1' });
+        },
+      },
+    });
+
+    expect(await screen.findByRole('link', { name: 'View' })).toHaveAttribute('href', '/discussions/t1');
+    fireEvent.click(screen.getByRole('button', { name: 'Hide reply' }));
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Comments' }));
+    expect(await screen.findByRole('link', { name: 'Docs?' })).toHaveAttribute('href', '/discussions/t1');
+    fireEvent.click(screen.getByRole('button', { name: 'Restore reply by @kofi' }));
+    expect(await screen.findByText('No hidden comments')).toBeInTheDocument();
+  });
+
   it('shows the admin link once the server says you are an admin', async () => {
     start('/', { user: { ...boss, role: 'USER' }, routes: { 'GET /api/auth/me': () => json({ user: boss }) } });
     expect(await screen.findByRole('link', { name: 'Admin' })).toBeInTheDocument();

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { motion, useScroll, useSpring } from 'motion/react';
-import { Trophy, Menu, X, LayoutGrid, LogOut, Plus, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Trophy, Menu, X, LayoutGrid, LogOut, MessagesSquare, Plus, ShieldCheck, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { Avatar } from '../ui/Avatar';
@@ -66,6 +66,7 @@ export const Navbar = () => {
 
         <div id="nav-links" className={`nav-links ${menuOpen ? 'open' : ''}`}>
           <NavItem to="/" end icon={LayoutGrid} onClick={closeMenu}>Feed</NavItem>
+          <NavItem to="/discussions" icon={MessagesSquare} onClick={closeMenu}>Discussions</NavItem>
           <NavItem to="/leaderboard" icon={Trophy} onClick={closeMenu}>Leaderboard</NavItem>
 
           {isAuthenticated && (

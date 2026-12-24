@@ -9,14 +9,15 @@ const contains = (value) => ({ contains: value, mode: 'insensitive' });
 // GET /api/admin/stats
 export const getStats = async (req, res, next) => {
   try {
-    const [openReports, users, projects, hiddenProjects, suspendedUsers] = await Promise.all([
+    const [openReports, users, projects, discussions, hiddenProjects, suspendedUsers] = await Promise.all([
       prisma.report.count({ where: { status: 'OPEN' } }),
       prisma.user.count(),
       prisma.project.count(),
+      prisma.thread.count(),
       prisma.project.count({ where: { hiddenAt: { not: null } } }),
       prisma.user.count({ where: { suspendedAt: { not: null } } })
     ]);
-    res.json({ openReports, users, projects, hiddenProjects, suspendedUsers });
+    res.json({ openReports, users, projects, discussions, hiddenProjects, suspendedUsers });
   } catch (error) {
     next(error);
   }
@@ -36,7 +37,9 @@ export const getReports = async (req, res, next) => {
         createdAt: true,
         reporter: { select: { username: true } },
         project: { select: { id: true, title: true, description: true, imageUrl: true, author: authorSelect } },
-        comment: { select: { id: true, content: true, projectId: true, user: authorSelect } }
+        comment: { select: { id: true, content: true, projectId: true, user: authorSelect } },
+        thread: { select: { id: true, title: true, body: true, author: authorSelect } },
+        reply: { select: { id: true, content: true, threadId: true, user: authorSelect } }
       }
     });
     res.json(reports);
@@ -52,7 +55,13 @@ export const dismissReport = async (req, res, next) => {
     if (!report) return res.status(404).json({ message: 'Report not found.' });
 
     await prisma.report.updateMany({
-      where: { projectId: report.projectId, commentId: report.commentId, status: 'OPEN' },
+      where: {
+        projectId: report.projectId,
+        commentId: report.commentId,
+        threadId: report.threadId,
+        replyId: report.replyId,
+        status: 'OPEN'
+      },
       data: { status: 'DISMISSED', resolvedAt: new Date() }
     });
     res.json({ dismissed: true });
@@ -61,7 +70,7 @@ export const dismissReport = async (req, res, next) => {
   }
 };
 
-// PATCH /api/admin/projects/:id and /api/admin/comments/:id — body: { hidden: boolean }
+// PATCH /api/admin/{projects,comments,threads,replies}/:id — body: { hidden: boolean }
 const setHidden = (model, reportKey) => async (req, res, next) => {
   try {
     const { hidden } = req.body ?? {};
@@ -95,6 +104,8 @@ const setHidden = (model, reportKey) => async (req, res, next) => {
 };
 export const setProjectHidden = setHidden('project', 'projectId');
 export const setCommentHidden = setHidden('comment', 'commentId');
+export const setThreadHidden = setHidden('thread', 'threadId');
+export const setReplyHidden = setHidden('reply', 'replyId');
 
 // GET /api/admin/projects?q=
 export const getProjects = async (req, res, next) => {
@@ -120,11 +131,35 @@ export const getProjects = async (req, res, next) => {
   }
 };
 
-// GET /api/admin/comments?q= — hidden comments, most recently hidden first
+// GET /api/admin/threads?q=
+export const getThreads = async (req, res, next) => {
+  try {
+    const q = searchTerm(req);
+    const threads = await prisma.thread.findMany({
+      where: q ? { OR: [{ title: contains(q) }, { author: { username: contains(q) } }] } : {},
+      orderBy: { createdAt: 'desc' },
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        title: true,
+        createdAt: true,
+        hiddenAt: true,
+        author: { select: { username: true, avatarUrl: true } },
+        _count: { select: { reports: { where: { status: 'OPEN' } } } }
+      }
+    });
+    res.json(threads);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/admin/comments?q= — hidden comments and replies, most recently hidden first.
+// Each has either a `project` (comment) or a `thread` (reply).
 export const getHiddenComments = async (req, res, next) => {
   try {
     const q = searchTerm(req);
-    const comments = await prisma.comment.findMany({
+    const query = (parent) => ({
       where: {
         hiddenAt: { not: null },
         ...(q && { OR: [{ content: contains(q) }, { user: { username: contains(q) } }] })
@@ -136,10 +171,14 @@ export const getHiddenComments = async (req, res, next) => {
         content: true,
         hiddenAt: true,
         user: { select: { username: true, avatarUrl: true } },
-        project: { select: { id: true, title: true } }
+        [parent]: { select: { id: true, title: true } }
       }
     });
-    res.json(comments);
+    const [comments, replies] = await Promise.all([
+      prisma.comment.findMany(query('project')),
+      prisma.reply.findMany(query('thread'))
+    ]);
+    res.json([...comments, ...replies].sort((a, b) => b.hiddenAt - a.hiddenAt).slice(0, PAGE_SIZE));
   } catch (error) {
     next(error);
   }

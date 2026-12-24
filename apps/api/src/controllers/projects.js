@@ -1,6 +1,6 @@
 import { prisma } from '../prisma/client.js';
 import { viewerUpvote } from '../prisma/viewerUpvote.js';
-import { publicCounts, visible } from '../prisma/visibility.js';
+import { isHiddenFrom, publicCounts, visible } from '../prisma/visibility.js';
 
 /**
  * @route   POST /api/projects
@@ -151,17 +151,8 @@ export const getProjectById = async (req, res, next) => {
       }
     });
 
-    if (!project) {
+    if (!project || (await isHiddenFrom(project, req.viewerId))) {
       return res.status(404).json({ message: 'Project build profile not found.' });
-    }
-
-    // Hidden projects stay visible to their author (with a notice) and to admins.
-    if (project.hiddenAt && project.authorId !== req.viewerId) {
-      const viewer =
-        req.viewerId && (await prisma.user.findUnique({ where: { id: req.viewerId }, select: { role: true } }));
-      if (viewer?.role !== 'ADMIN') {
-        return res.status(404).json({ message: 'Project build profile not found.' });
-      }
     }
 
     res.status(200).json(project);

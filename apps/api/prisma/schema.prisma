@@ -47,6 +47,10 @@ model User {
   comments Comment[]
   reports  Report[]
 
+  threads       Thread[]
+  replies       Reply[]
+  threadUpvotes ThreadUpvote[]
+
   @@index([username]) // Fast lookups for profile pages (/profile/jas)
 }
 
@@ -102,7 +106,57 @@ model Comment {
   reports   Report[]
 }
 
-// A user flagging one project or one comment (exactly one target is set).
+// A discussion topic. Replies are flat: they answer the thread, not each other.
+model Thread {
+  id             String    @id @default(uuid())
+  title          String
+  body           String    @db.Text
+  tags           String[]
+  hiddenAt       DateTime? // Set by an admin; removed from every public view
+  lastActivityAt DateTime  @default(now()) // Moves forward with each reply
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  authorId String
+  author   User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  replies  Reply[]
+  upvotes  ThreadUpvote[]
+  reports  Report[]
+
+  @@index([createdAt(sort: Desc)])
+  @@index([lastActivityAt(sort: Desc)])
+}
+
+model Reply {
+  id        String    @id @default(uuid())
+  content   String    @db.Text
+  hiddenAt  DateTime? // Set by an admin
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  threadId String
+  thread   Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  reports  Report[]
+
+  @@index([threadId, createdAt])
+}
+
+model ThreadUpvote {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  threadId String
+  thread   Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, threadId])
+  @@index([threadId])
+}
+
+// A user flagging one project, comment, thread or reply (exactly one target is set).
 model Report {
   id         String       @id @default(uuid())
   reason     ReportReason
@@ -117,9 +171,15 @@ model Report {
   project    Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
   commentId  String?
   comment    Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  threadId   String?
+  thread     Thread?  @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  replyId    String?
+  reply      Reply?   @relation(fields: [replyId], references: [id], onDelete: Cascade)
 
   // One report per person per item
   @@unique([reporterId, projectId])
   @@unique([reporterId, commentId])
+  @@unique([reporterId, threadId])
+  @@unique([reporterId, replyId])
   @@index([status, createdAt])
 }

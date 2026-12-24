@@ -29,11 +29,12 @@ A portfolio showcase platform for Ghanaian student developers — discover, upvo
 - **Discovery feed** — filter by institution, tech stack, or "seeking feedback," with instant client-side search.
 - **Optimistic upvotes** — counts update immediately in the UI while the request confirms in the background, with rollback on failure.
 - **Comment threads** — feedback discussion attached to each project.
+- **Discussions** — threads on tech, careers and learning, with topics, replies and upvotes; sort by newest or latest activity.
 - **Leaderboard** — projects ranked by upvotes, with podium styling for the top 3.
 - **Shareable project pages** — every project has its own `/projects/:id` route with a copy-link button, instead of being locked behind a modal.
 - **Responsive navigation** — collapses into a mobile menu below 768px.
 - **Profile photos** — upload, replace or remove your photo in Settings; initials show when there is none.
-- **Moderation** — anyone can report a project or comment; admins get a dashboard to review reports, hide or restore content, and suspend accounts. Access is enforced by the API on every request.
+- **Moderation** — anyone can report a project, comment, discussion or reply; admins get a dashboard to review reports, hide or restore content, and suspend accounts. Access is enforced by the API on every request.
 - **JWT authentication** — registration and login with bcrypt-hashed passwords.
 
 ## Tech stack

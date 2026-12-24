@@ -80,7 +80,7 @@
       flex-direction: column;
       gap: 0.5rem;
 
-      label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: $color-text-muted; font-weight: 600; }
+      label, .form-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: $color-text-muted; font-weight: 600; }
       input, textarea {
         background: rgba($color-bg-dark, 0.6);
         border: 1px solid rgba(#ffffff, 0.08);
@@ -122,7 +122,8 @@
         cursor: pointer;
         transition: all 0.2s;
 
-        &:hover { border-color: $color-primary; }
+        &:hover:not(:disabled) { border-color: $color-primary; }
+        &:disabled { opacity: 0.45; cursor: not-allowed; }
 
         &.active {
           background: rgba($color-primary, 0.15);
