@@ -17,7 +17,7 @@ const COLLECT_EVERY = 20 * HOUR; // A little under a day, so the time doesn't dr
 const parser = new Parser();
 
 /** One address per story: drops tracking parameters. Null unless it's a normal web link. */
-const cleanUrl = (link) => {
+export const cleanUrl = (link) => {
   try {
     const url = new URL(link);
     if (!['http:', 'https:'].includes(url.protocol)) return null;
@@ -67,7 +67,11 @@ export const collectNews = async () => {
 
 /** Collects only when the last batch is about a day old. */
 export const collectNewsIfDue = async () => {
-  const latest = await prisma.newsStory.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } });
+  const latest = await prisma.newsStory.findFirst({
+    where: { source: { in: FEEDS.map((feed) => feed.source) } }, // Stories admins post don't count
+    orderBy: { createdAt: 'desc' },
+    select: { createdAt: true }
+  });
   if (latest && Date.now() - latest.createdAt < COLLECT_EVERY) return null;
   return collectNews();
 };

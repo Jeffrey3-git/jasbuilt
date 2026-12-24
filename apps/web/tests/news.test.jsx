@@ -64,4 +64,24 @@ describe('tech news', () => {
     expect(await screen.findByText('All caught up')).toBeInTheDocument();
     expect(calls).toContainEqual(['PATCH /api/admin/news/n1', { status: 'PUBLISHED' }]);
   });
+  it('lets an admin post their own story', async () => {
+    let published = [];
+    start('/admin', {
+      'GET /api/admin/news': (q) => json(q.get('status') === 'PUBLISHED' ? published : []),
+      'POST /api/admin/news': () => { published = [story('n2', 'My story', 'PUBLISHED')]; return json({}, 201); },
+    }, { id: 'u2', username: 'boss', role: 'ADMIN' });
+
+    const tabs = await screen.findByRole('group', { name: 'Admin sections' });
+    fireEvent.click([...tabs.querySelectorAll('button')].find((b) => b.textContent === 'News'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Post a story' }));
+    fireEvent.change(screen.getByLabelText('Headline'), { target: { value: 'My story' } });
+    fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'https://example.com/n2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post story' }));
+
+    expect(await screen.findByRole('button', { name: 'Take down My story' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Headline')).not.toBeInTheDocument();
+    expect(calls).toContainEqual([
+      'POST /api/admin/news', { title: 'My story', url: 'https://example.com/n2', source: '' },
+    ]);
+  });
 });

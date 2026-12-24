@@ -20,6 +20,14 @@ const serve = (feeds) =>
   }));
 const saved = async () => (await prisma.newsStory.findMany({ orderBy: { title: 'asc' } })).map((s) => s.title);
 
+const visible = async () => (await request(app).get('/api/news')).body.stories.map((s) => s.title);
+const signInAdmin = async () => {
+  const { user } = await createTestUser();
+  await prisma.user.update({ where: { id: user.id }, data: { role: 'ADMIN' } });
+  const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET);
+  return (method, path) => request(app)[method](`/api/admin/news${path}`).set('Authorization', `Bearer ${token}`);
+};
+
 describe('tech news', () => {
   beforeEach(async () => {
     await resetDb();
@@ -76,12 +84,7 @@ describe('tech news', () => {
   });
 
   it('shows only what an admin publishes', async () => {
-    const { user } = await createTestUser();
-    await prisma.user.update({ where: { id: user.id }, data: { role: 'ADMIN' } });
-    const admin = (method, path) =>
-      request(app)[method](`/api/admin/news${path}`)
-        .set('Authorization', `Bearer ${jwt.sign({ id: user.id }, process.env.JWT_SECRET)}`);
-    const visible = async () => (await request(app).get('/api/news')).body.stories.map((s) => s.title);
+    const admin = await signInAdmin();
 
     serve({ TechCabal: rss(item('A', 'https://t.co/a'), item('B', 'https://t.co/b', hoursAgo(2))) });
     expect((await admin('post', '/fetch')).body.added).toBe(2);
@@ -98,5 +101,27 @@ describe('tech news', () => {
     expect(await visible()).toEqual([]);
     expect((await admin('patch', `/${a.id}`).send({ status: 'NOPE' })).status).toBe(400);
     expect((await admin('patch', '/missing').send({ status: 'PUBLISHED' })).status).toBe(404);
+  });
+  it('lets an admin post a story, which goes live at once', async () => {
+    const admin = await signInAdmin();
+    const post = (body) => admin('post', '').send(body);
+
+    const created = await post({ title: ' My  story ', url: 'https://www.example.com/a?utm_source=x' });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ title: 'My story', url: 'https://www.example.com/a', source: 'example.com' });
+    expect(await visible()).toEqual(['My story']);
+
+    expect((await post({ title: 'Again', url: 'https://www.example.com/a' })).status).toBe(409);
+    expect((await post({ title: 'Bad', url: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await post({ title: ' ', url: 'https://t.co/x' })).status).toBe(400);
+
+    // Posting by hand doesn't hold back the daily collection
+    serve({ TechCabal: rss(item('A', 'https://t.co/a')) });
+    expect(await collectNewsIfDue()).toMatchObject({ added: 1 });
+
+    // A link that is waiting for review is published, not copied
+    expect((await post({ title: 'Better headline', url: 'https://t.co/a', source: 'TechCabal' })).status).toBe(201);
+    expect(await prisma.newsStory.count()).toBe(2);
+    expect(await visible()).toEqual(['Better headline', 'My story']);
   });
 });

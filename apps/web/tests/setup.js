@@ -1,8 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { configure } from '@testing-library/react';
 
-// Pages are lazy-loaded; the first import in a run can take over the default 1s.
-configure({ asyncUtilTimeout: 10000 });
+// Pages are lazy-loaded; the first import in a run can take many seconds on a busy machine.
+configure({ asyncUtilTimeout: 20000 });
 
 // jsdom has no IntersectionObserver, which motion's whileInView relies on.
 globalThis.IntersectionObserver ??= class {

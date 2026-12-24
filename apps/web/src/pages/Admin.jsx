@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, MessageSquareOff, MessagesSquare, Newspaper, RefreshCw, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
+import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, MessageSquareOff, MessagesSquare, Newspaper, Plus, RefreshCw, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -57,8 +57,10 @@ const useAction = (onDone) => {
       const data = await apiSend(method, path, { token, body });
       toast.success(typeof message === 'function' ? message(data) : message);
       onDone();
+      return true;
     } catch (err) {
       toast.error(err.message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -364,13 +366,52 @@ const fetchedMessage = ({ added, failed }) =>
   (added ? `${plural(added, 'new headline')} to review.` : 'Nothing new right now.') +
   (failed.length ? ` Couldn't reach ${failed.join(', ')}.` : '');
 
+const NewsForm = ({ onPosted }) => {
+  const [story, setStory] = useState({ title: '', url: '', source: '' });
+  const { busy, run } = useAction(onPosted);
+  const field = (name) => ({
+    id: `news-${name}`,
+    value: story[name],
+    onChange: (e) => setStory({ ...story, [name]: e.target.value }),
+  });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    await run('POST', '/api/admin/news', story, 'Your story is on the news page.');
+  };
+
+  return (
+    <form className="news-form" onSubmit={submit}>
+      <div className="news-field news-wide">
+        <label htmlFor="news-title">Headline</label>
+        <input {...field('title')} type="text" required maxLength={200} autoFocus />
+      </div>
+      <div className="news-field">
+        <label htmlFor="news-url">Link</label>
+        <input {...field('url')} type="url" required placeholder="https://" />
+      </div>
+      <div className="news-field">
+        <label htmlFor="news-source">
+          Source <span>optional</span>
+        </label>
+        <input {...field('source')} type="text" maxLength={60} placeholder="Uses the site's address if empty" />
+      </div>
+      <button type="submit" className="btn-brand" disabled={busy}>
+        {busy ? 'Posting…' : 'Post story'}
+      </button>
+    </form>
+  );
+};
+
 const NewsTab = ({ onChange }) => {
   const [view, setView] = useState('PENDING');
+  const [writing, setWriting] = useState(false);
   const { data, error, reload } = useAdminData(`/api/admin/news?status=${view}`);
-  const { busy, run } = useAction(() => {
+  const refresh = () => {
     reload();
     onChange();
-  });
+  };
+  const { busy, run } = useAction(refresh);
   const move = (story, status, message) => run('PATCH', `/api/admin/news/${story.id}`, { status }, message);
 
   return (
@@ -395,7 +436,19 @@ const NewsTab = ({ onChange }) => {
         >
           <RefreshCw size={14} /> {busy ? 'Working…' : 'Check for news'}
         </button>
+        <button type="button" className="btn-ghost" aria-expanded={writing} onClick={() => setWriting(!writing)}>
+          {writing ? 'Cancel' : <><Plus size={14} /> Post a story</>}
+        </button>
       </div>
+      {writing && (
+        <NewsForm
+          onPosted={() => {
+            setWriting(false);
+            setView('PUBLISHED');
+            refresh();
+          }}
+        />
+      )}
       {error ? (
         <RequestError error={error} onRetry={reload} />
       ) : !data ? (

@@ -43,6 +43,7 @@ describe('moderation', () => {
     ['patch', '/threads/x'],
     ['patch', '/replies/x'],
     ['get', '/news'],
+    ['post', '/news'],
     ['post', '/news/fetch'],
     ['patch', '/news/x'],
     ['get', '/users'],
