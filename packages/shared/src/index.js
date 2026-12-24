@@ -15,6 +15,19 @@ export const TECH_TAGS = [
 
 export const DISCUSSION_TOPICS = ['General', 'Career', 'Learning', 'Tools', ...TECH_TAGS];
 
+export const OPPORTUNITY_TYPES = [
+  { id: 'INTERNSHIP', label: 'Internship' },
+  { id: 'JOB', label: 'Job' },
+  { id: 'NATIONAL_SERVICE', label: 'National service' },
+  { id: 'HACKATHON', label: 'Hackathon' },
+  { id: 'EVENT', label: 'Event' }
+];
+
+export const LOCATIONS = [
+  'Accra', 'Tema', 'Kumasi', 'Takoradi', 'Cape Coast', 'Tamale',
+  'Elsewhere in Ghana', 'Remote', 'Outside Ghana'
+];
+
 export const formatUpvoteCount = (count) => {
   if (count >= 1000) return (count / 1000).toFixed(1) + 'k';
   return count.toString();

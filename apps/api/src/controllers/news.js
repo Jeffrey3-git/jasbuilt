@@ -1,5 +1,6 @@
 import { prisma } from '../prisma/client.js';
-import { cleanUrl, collectNews } from '../services/news.js';
+import { cleanUrl } from '../services/links.js';
+import { collectNews } from '../services/news.js';
 
 const PAGE_SIZE = 20;
 const REVIEW_SIZE = 50;

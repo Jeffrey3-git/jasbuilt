@@ -1,0 +1,95 @@
+@import 'tokens';
+
+.opp-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.4rem 1.5rem;
+  border-radius: 18px;
+  overflow: hidden;
+  @include surface;
+  @include pointer-glow(0.08);
+  transition: border-color 0.3s ease;
+
+  &:hover,
+  &:focus-within { border-color: rgba($color-accent-cyan, 0.25); }
+
+  .opp-main { flex: 1; min-width: 0; }
+
+  .btn-brand { position: relative; z-index: 1; flex-shrink: 0; }
+
+  h2 {
+    margin-top: 0.5rem;
+    font-size: 1.2rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .opp-type {
+    color: $color-accent-cyan;
+    font-family: $font-mono;
+    font-size: 0.78rem;
+
+    &.is-event { color: $color-primary; }
+  }
+
+  .opp-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.1rem;
+    margin-top: 0.55rem;
+    list-style: none;
+    color: $color-text-muted;
+    font-size: 0.87rem;
+
+    li { display: inline-flex; align-items: center; gap: 0.4rem; }
+    svg { flex-shrink: 0; color: $color-text-dim; }
+
+    .is-soon { color: $color-text-main; font-weight: 600; }
+    .is-soon svg { color: $color-accent-cyan; }
+  }
+
+  .opp-text {
+    max-width: 75ch;
+    margin-top: 0.75rem;
+    color: $color-text-muted;
+    font-size: 0.93rem;
+    line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .opp-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.85rem;
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.1rem;
+    padding: 1.25rem;
+
+    .btn-brand { justify-content: center; }
+  }
+}
+
+.submit-card .form-group {
+  select {
+    padding: 0.8rem 1rem;
+    border: 1px solid rgba(#ffffff, 0.08);
+    border-radius: $radius-sm;
+    background: rgba($color-bg-dark, 0.6);
+    color: $color-text-main;
+    font: inherit;
+    font-size: 0.95rem;
+
+    &:focus { outline: none; border-color: rgba($color-accent-cyan, 0.55); }
+    option { background: $color-surface-alt; }
+  }
+
+  input[type='date'] { color-scheme: dark; }
+}

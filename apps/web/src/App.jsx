@@ -20,6 +20,8 @@ const loadPages = {
   settings: () => import('./pages/Settings'),
   discussions: () => import('./pages/Discussions'),
   discussion: () => import('./pages/Discussion'),
+  opportunities: () => import('./pages/Opportunities'),
+  newOpportunity: () => import('./pages/NewOpportunity'),
   news: () => import('./pages/News'),
   newDiscussion: () => import('./pages/NewDiscussion'),
 };
@@ -31,6 +33,8 @@ const ProjectDetail = lazy(() => loadPages.project().then((m) => ({ default: m.P
 const Settings = lazy(() => loadPages.settings().then((m) => ({ default: m.Settings })));
 const Discussions = lazy(() => loadPages.discussions().then((m) => ({ default: m.Discussions })));
 const Discussion = lazy(() => loadPages.discussion().then((m) => ({ default: m.Discussion })));
+const Opportunities = lazy(() => loadPages.opportunities().then((m) => ({ default: m.Opportunities })));
+const NewOpportunity = lazy(() => loadPages.newOpportunity().then((m) => ({ default: m.NewOpportunity })));
 const News = lazy(() => loadPages.news().then((m) => ({ default: m.News })));
 const NewDiscussion = lazy(() => loadPages.newDiscussion().then((m) => ({ default: m.NewDiscussion })));
 
@@ -118,6 +122,15 @@ const AnimatedRoutes = () => {
               }
             />
             <Route path="/discussions/:id" element={<Discussion />} />
+            <Route path="/opportunities" element={<Opportunities />} />
+            <Route
+              path="/opportunities/new"
+              element={
+                <ProtectedRoute>
+                  <NewOpportunity />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/news" element={<News />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />

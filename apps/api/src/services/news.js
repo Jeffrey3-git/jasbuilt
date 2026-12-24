@@ -1,5 +1,6 @@
 import Parser from 'rss-parser';
 import { prisma } from '../prisma/client.js';
+import { cleanUrl } from './links.js';
 
 export const FEEDS = [
   { source: 'TechCabal', url: 'https://techcabal.com/feed/' },
@@ -15,19 +16,6 @@ const MAX_AGE = 3 * 24 * HOUR;
 const COLLECT_EVERY = 20 * HOUR; // A little under a day, so the time doesn't drift later
 
 const parser = new Parser();
-
-/** One address per story: drops tracking parameters. Null unless it's a normal web link. */
-export const cleanUrl = (link) => {
-  try {
-    const url = new URL(link);
-    if (!['http:', 'https:'].includes(url.protocol)) return null;
-    url.hash = '';
-    for (const key of [...url.searchParams.keys()]) if (key.startsWith('utm_')) url.searchParams.delete(key);
-    return url.href;
-  } catch {
-    return null;
-  }
-};
 
 const readFeed = async ({ source, url }) => {
   const response = await fetch(url, {

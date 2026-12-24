@@ -30,6 +30,7 @@ A portfolio showcase platform for Ghanaian student developers — discover, upvo
 - **Optimistic upvotes** — counts update immediately in the UI while the request confirms in the background, with rollback on failure.
 - **Comment threads** — feedback discussion attached to each project.
 - **Discussions** — threads on tech, careers and learning, with topics, replies and upvotes; sort by newest or latest activity.
+- **Opportunities** — internships, jobs, national service, hackathons and events for students. Anyone can share one; an admin checks it first, and it disappears after its closing date.
 - **Tech news** — headlines collected daily from African and global tech feeds, published only after an admin approves them. Each links to its source.
 - **Leaderboard** — projects ranked by upvotes, with podium styling for the top 3.
 - **Shareable project pages** — every project has its own `/projects/:id` route with a copy-link button, instead of being locked behind a modal.

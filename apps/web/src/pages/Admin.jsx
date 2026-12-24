@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, MessageSquareOff, MessagesSquare, Newspaper, Plus, RefreshCw, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
+import { Ban, Briefcase, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, MessageSquareOff, MessagesSquare, Newspaper, Plus, RefreshCw, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
+import { OPPORTUNITY_TYPES } from '@shared/index';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { apiGet, apiSend } from '../lib/api';
+import { formatDay } from '../lib/time';
 import { responsiveImage } from '../lib/image';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Avatar } from '../components/ui/Avatar';
@@ -18,6 +20,7 @@ const TABS = [
   { id: 'projects', label: 'Projects', icon: FolderGit2 },
   { id: 'threads', label: 'Discussions', icon: MessagesSquare },
   { id: 'comments', label: 'Comments', icon: MessageSquareOff },
+  { id: 'opportunities', label: 'Opportunities', icon: Briefcase },
   { id: 'news', label: 'News', icon: Newspaper },
   { id: 'users', label: 'Users', icon: Users },
 ];
@@ -360,6 +363,97 @@ const CommentsTab = ({ onChange }) => {
   );
 };
 
+/** Switches a review list between statuses, such as waiting and published. */
+const ViewChips = ({ views, view, onChange }) =>
+  Object.entries(views).map(([status, label]) => (
+    <button
+      key={status}
+      type="button"
+      className={`filter-chip ${view === status ? 'active' : ''}`}
+      aria-pressed={view === status}
+      onClick={() => onChange(status)}
+    >
+      {label}
+    </button>
+  ));
+
+const OPPORTUNITY_VIEWS = { PENDING: 'To review', PUBLISHED: 'Published', REJECTED: 'Rejected' };
+const typeLabel = (type) => OPPORTUNITY_TYPES.find((t) => t.id === type)?.label;
+
+const OpportunitiesTab = ({ onChange }) => {
+  const [view, setView] = useState('PENDING');
+  const { data, error, reload } = useAdminData(`/api/admin/opportunities?status=${view}`);
+  const { busy, run } = useAction(() => {
+    reload();
+    onChange();
+  });
+  const move = (item, status, message) => run('PATCH', `/api/admin/opportunities/${item.id}`, { status }, message);
+
+  return (
+    <>
+      <div className="filter-bar news-filters">
+        <ViewChips views={OPPORTUNITY_VIEWS} view={view} onChange={setView} />
+      </div>
+      {error ? (
+        <RequestError error={error} onRetry={reload} />
+      ) : !data ? (
+        <SkeletonRows />
+      ) : data.length === 0 ? (
+        <StatusState
+          icon={Briefcase}
+          title={view === 'PENDING' ? 'All caught up' : 'Nothing here yet'}
+          message={view === 'PENDING' ? 'Opportunities people share will wait here for your check.' : undefined}
+        />
+      ) : (
+        <ul className="admin-list news-review">
+          {data
+            .filter((item) => item.status === view) // The last view's list shows until the new one loads
+            .map((item) => (
+              <li key={item.id}>
+                <div className="admin-main">
+                  <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
+                  {new Date(item.expiresAt) < new Date() && <span className="admin-tag">closed</span>}
+                  <p>
+                    {typeLabel(item.type)}, {item.organization}, {item.location}. Shared by{' '}
+                    {item.submittedBy ? `@${item.submittedBy.username}` : 'a deleted account'}.
+                  </p>
+                  <p>
+                    {item.eventDate && `Takes place ${formatDay(item.eventDate)}. `}
+                    {item.deadline ? `Closes ${formatDay(item.deadline)}.` : 'No deadline given.'}
+                  </p>
+                  <p className="review-link">{item.url}</p>
+                  <p className="review-text">{item.description}</p>
+                </div>
+                {view !== 'REJECTED' && (
+                  <button
+                    type="button"
+                    className={`${view === 'PUBLISHED' ? 'btn-danger' : 'btn-ghost'} btn-sm`}
+                    disabled={busy}
+                    aria-label={`${view === 'PUBLISHED' ? 'Take down' : 'Reject'} ${item.title}`}
+                    onClick={() => move(item, 'REJECTED', view === 'PUBLISHED' ? 'Taken off the page.' : 'Rejected.')}
+                  >
+                    <EyeOff size={14} /> {view === 'PUBLISHED' ? 'Take down' : 'Reject'}
+                  </button>
+                )}
+                {view !== 'PUBLISHED' && (
+                  <button
+                    type="button"
+                    className="btn-brand btn-sm"
+                    disabled={busy}
+                    aria-label={`Publish ${item.title}`}
+                    onClick={() => move(item, 'PUBLISHED', 'Published on the opportunities page.')}
+                  >
+                    <Check size={14} /> Publish
+                  </button>
+                )}
+              </li>
+            ))}
+        </ul>
+      )}
+    </>
+  );
+};
+
 const NEWS_VIEWS = { PENDING: 'To review', PUBLISHED: 'Published', SKIPPED: 'Skipped' };
 
 const fetchedMessage = ({ added, failed }) =>
@@ -417,17 +511,7 @@ const NewsTab = ({ onChange }) => {
   return (
     <>
       <div className="filter-bar news-filters">
-        {Object.entries(NEWS_VIEWS).map(([status, label]) => (
-          <button
-            key={status}
-            type="button"
-            className={`filter-chip ${view === status ? 'active' : ''}`}
-            aria-pressed={view === status}
-            onClick={() => setView(status)}
-          >
-            {label}
-          </button>
-        ))}
+        <ViewChips views={NEWS_VIEWS} view={view} onChange={setView} />
         <button
           type="button"
           className="btn-ghost"
@@ -605,8 +689,8 @@ export const Admin = () => {
     { label: 'hidden projects', value: stats?.hiddenProjects },
     { label: 'suspended users', value: stats?.suspendedUsers },
   ];
-  const Tab = { reports: ReportsTab, projects: ProjectsTab, threads: ThreadsTab, comments: CommentsTab, news: NewsTab, users: UsersTab }[tab];
-  const waiting = { reports: stats?.openReports, news: stats?.pendingNews };
+  const Tab = { reports: ReportsTab, projects: ProjectsTab, threads: ThreadsTab, comments: CommentsTab, opportunities: OpportunitiesTab, news: NewsTab, users: UsersTab }[tab];
+  const waiting = { reports: stats?.openReports, opportunities: stats?.pendingOpportunities, news: stats?.pendingNews };
 
   return (
     <div className="page-container admin-page">

@@ -46,6 +46,8 @@ describe('moderation', () => {
     ['post', '/news'],
     ['post', '/news/fetch'],
     ['patch', '/news/x'],
+    ['get', '/opportunities'],
+    ['patch', '/opportunities/x'],
     ['get', '/users'],
     ['patch', '/users/x'],
     ['delete', '/users/x/avatar'],

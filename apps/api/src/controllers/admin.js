@@ -9,16 +9,17 @@ const contains = (value) => ({ contains: value, mode: 'insensitive' });
 // GET /api/admin/stats
 export const getStats = async (req, res, next) => {
   try {
-    const [openReports, users, projects, discussions, hiddenProjects, suspendedUsers, pendingNews] = await Promise.all([
+    const [openReports, users, projects, discussions, hiddenProjects, suspendedUsers, pendingNews, pendingOpportunities] = await Promise.all([
       prisma.report.count({ where: { status: 'OPEN' } }),
       prisma.user.count(),
       prisma.project.count(),
       prisma.thread.count(),
       prisma.project.count({ where: { hiddenAt: { not: null } } }),
       prisma.user.count({ where: { suspendedAt: { not: null } } }),
-      prisma.newsStory.count({ where: { status: 'PENDING' } })
+      prisma.newsStory.count({ where: { status: 'PENDING' } }),
+      prisma.opportunity.count({ where: { status: 'PENDING' } })
     ]);
-    res.json({ openReports, users, projects, discussions, hiddenProjects, suspendedUsers, pendingNews });
+    res.json({ openReports, users, projects, discussions, hiddenProjects, suspendedUsers, pendingNews, pendingOpportunities });
   } catch (error) {
     next(error);
   }
