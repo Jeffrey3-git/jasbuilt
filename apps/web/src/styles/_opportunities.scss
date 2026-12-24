@@ -17,7 +17,27 @@
 
   .opp-main { flex: 1; min-width: 0; }
 
-  .btn-brand { position: relative; z-index: 1; flex-shrink: 0; }
+  .opp-apply {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    max-width: 190px;
+
+    .btn-brand { justify-content: center; }
+
+    // Where the button really goes
+    span {
+      max-width: 100%;
+      color: $color-text-dim;
+      font-size: 0.78rem;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+  }
 
   h2 {
     margin-top: 0.5rem;
@@ -73,7 +93,7 @@
     gap: 1.1rem;
     padding: 1.25rem;
 
-    .btn-brand { justify-content: center; }
+    .opp-apply { align-items: stretch; max-width: none; }
   }
 }
 
@@ -92,4 +112,47 @@
   }
 
   input[type='date'] { color-scheme: dark; }
+}
+
+.safety-notice {
+  margin-bottom: 1.5rem;
+  padding: 1.2rem 1.4rem;
+  border: 1px solid rgba($color-accent-cyan, 0.25);
+  border-radius: 18px;
+  background: rgba($color-accent-cyan, 0.04);
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 1.05rem;
+
+    svg { flex-shrink: 0; color: $color-accent-cyan; }
+  }
+
+  p {
+    margin-top: 0.4rem;
+    color: $color-text-muted;
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+
+  p a { color: $color-accent-cyan; text-decoration: underline; }
+
+  summary {
+    width: fit-content;
+    margin-top: 0.6rem;
+    color: $color-accent-cyan;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  li {
+    margin: 0.5rem 0 0 1.1rem;
+    max-width: 75ch;
+    color: $color-text-muted;
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
 }

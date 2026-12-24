@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useReturnState } from '../ui/SignInLink';
 import { Flag } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
@@ -90,6 +91,7 @@ const ReportDialog = ({ target, what, onClose }) => {
 export const ReportButton = ({ target, what, ownerUsername }) => {
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+  const returnState = useReturnState();
   const [open, setOpen] = useState(false);
 
   if (user?.username && user.username === ownerUsername) return null;
@@ -99,7 +101,7 @@ export const ReportButton = ({ target, what, ownerUsername }) => {
       <button
         type="button"
         className="report-button"
-        onClick={() => (isAuthenticated ? setOpen(true) : navigate('/auth'))}
+        onClick={() => (isAuthenticated ? setOpen(true) : navigate('/auth', { state: returnState }))}
         aria-label={`Report this ${what}`}
         title={isAuthenticated ? `Report this ${what}` : 'Sign in to report'}
       >

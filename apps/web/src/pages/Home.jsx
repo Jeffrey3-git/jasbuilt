@@ -110,7 +110,7 @@ export const Home = () => {
           title="The feed is empty"
           message="No one has shipped yet. Push the first build and set the bar."
         >
-          <Link to={isAuthenticated ? '/submit' : '/auth'} className="btn-brand">
+          <Link to="/submit" className="btn-brand">
             <Rocket size={16} strokeWidth={2.25} />
             {isAuthenticated ? 'Ship the first build' : 'Create an account'}
           </Link>

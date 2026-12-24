@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { SignInLink } from '../ui/SignInLink';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { Trophy, Menu, X, LayoutGrid, LogOut, Briefcase, MessagesSquare, Newspaper, Plus, ShieldCheck, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -95,10 +96,10 @@ export const Navbar = () => {
               </button>
             </>
           ) : (
-            <Link to="/auth" className="btn-brand btn-sm nav-signin" onClick={closeMenu}>
+            <SignInLink className="btn-brand btn-sm nav-signin" onClick={closeMenu}>
               Sign in
               <ArrowRight size={15} strokeWidth={2.5} />
-            </Link>
+            </SignInLink>
           )}
 
           <button

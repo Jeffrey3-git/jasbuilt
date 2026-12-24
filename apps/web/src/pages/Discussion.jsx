@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { SignInLink } from '../components/ui/SignInLink';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, SendHorizontal } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
@@ -185,7 +186,7 @@ export const Discussion = () => {
           <ReplyForm threadId={thread.id} onPosted={addReply} />
         ) : (
           <p className="login-prompt">
-            <Link to="/auth">Sign in</Link> to reply.
+            <SignInLink>Sign in</SignInLink> to reply.
           </p>
         )}
       </section>

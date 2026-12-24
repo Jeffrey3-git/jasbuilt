@@ -78,7 +78,7 @@ export const Discussions = () => {
   };
 
   const startLink = (
-    <Link to={isAuthenticated ? '/discussions/new' : '/auth'} className="btn-brand">
+    <Link to="/discussions/new" className="btn-brand">
       <PenLine size={16} strokeWidth={2.25} />
       {isAuthenticated ? 'Start a discussion' : 'Sign in to post'}
     </Link>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { SignInLink } from '../components/ui/SignInLink';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
@@ -237,7 +238,7 @@ export const ProjectDetail = () => {
               </form>
             ) : (
               <p className="login-prompt">
-                <Link to="/auth">Sign in</Link> to join the thread.
+                <SignInLink>Sign in</SignInLink> to join the thread.
               </p>
             )}
 
@@ -284,7 +285,7 @@ export const ProjectDetail = () => {
               initialHasUpvoted={project.upvotes?.length > 0}
             />
             <span className="aside-label">
-              {token ? 'upvotes' : <><Link to="/auth">Sign in</Link> to upvote</>}
+              {token ? 'upvotes' : <><SignInLink>Sign in</SignInLink> to upvote</>}
             </span>
           </div>
           <div className="aside-stat">
