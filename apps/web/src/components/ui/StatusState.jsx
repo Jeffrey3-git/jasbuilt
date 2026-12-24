@@ -99,7 +99,7 @@ export const RequestError = ({ error, notFoundTitle, notFoundMessage, onRetry, c
     <StatusState
       code={String(error.status || 500)}
       tone="danger"
-      title="Something broke on our side"
+      title={error.status === 429 ? 'Slow down a moment' : 'Something broke on our side'}
       message={error.message}
       onRetry={onRetry}
     >
