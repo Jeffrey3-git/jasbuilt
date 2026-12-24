@@ -13,6 +13,8 @@ export const TECH_TAGS = [
   'Prisma', 'TailwindCSS', 'SCSS', 'TypeScript', 'AI/ML'
 ];
 
+export const DISCUSSION_TOPICS = ['General', 'Career', 'Learning', 'Tools', ...TECH_TAGS];
+
 export const formatUpvoteCount = (count) => {
   if (count >= 1000) return (count / 1000).toFixed(1) + 'k';
   return count.toString();

@@ -6,9 +6,12 @@ import {
   getProjects,
   getReports,
   getStats,
+  getThreads,
   getUsers,
   setCommentHidden,
   setProjectHidden,
+  setReplyHidden,
+  setThreadHidden,
   setUserSuspended
 } from '../controllers/admin.js';
 import { removeUserAvatar } from '../controllers/users.js';
@@ -25,6 +28,9 @@ router.get('/projects', getProjects);
 router.patch('/projects/:id', setProjectHidden);
 router.get('/comments', getHiddenComments);
 router.patch('/comments/:id', setCommentHidden);
+router.get('/threads', getThreads);
+router.patch('/threads/:id', setThreadHidden);
+router.patch('/replies/:id', setReplyHidden);
 router.get('/users', getUsers);
 router.patch('/users/:id', setUserSuspended);
 router.delete('/users/:id/avatar', removeUserAvatar);

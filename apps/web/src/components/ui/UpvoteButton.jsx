@@ -6,7 +6,14 @@ import { formatUpvoteCount } from '@shared/index';
 
 const PARTICLES = Array.from({ length: 8 }, (_, i) => ({ '--angle': `${i * 45}deg` }));
 
-export const UpvoteButton = ({ projectId, initialCount, initialHasUpvoted = false }) => {
+/** Votes on a project by default; pass `path` and `what` for anything else. */
+export const UpvoteButton = ({
+  projectId,
+  path = `/api/projects/${projectId}/upvote`,
+  what = 'project',
+  initialCount,
+  initialHasUpvoted = false,
+}) => {
   const { token, isAuthenticated } = useAuth();
   const toast = useToast();
   const [count, setCount] = useState(initialCount);
@@ -30,7 +37,7 @@ export const UpvoteButton = ({ projectId, initialCount, initialHasUpvoted = fals
     setIsSyncing(true);
 
     try {
-      const response = await fetch(`${API_URL}/api/projects/${projectId}/upvote`, {
+      const response = await fetch(`${API_URL}${path}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -65,7 +72,7 @@ export const UpvoteButton = ({ projectId, initialCount, initialHasUpvoted = fals
       onClick={handleUpvoteClick}
       disabled={!isAuthenticated || isSyncing}
       aria-pressed={hasUpvoted}
-      title={!isAuthenticated ? 'Log in to upvote builds' : hasUpvoted ? 'Remove upvote' : 'Upvote this project'}
+      title={!isAuthenticated ? 'Sign in to upvote' : hasUpvoted ? 'Remove upvote' : `Upvote this ${what}`}
       style={{ cursor: isAuthenticated ? 'pointer' : 'not-allowed' }}
     >
       <span className="arrow">

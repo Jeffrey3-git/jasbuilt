@@ -24,8 +24,8 @@ export const SkeletonGrid = ({ count = 6, label = 'Loading projects' }) => (
   </div>
 );
 
-export const SkeletonRows = ({ count = 5 }) => (
-  <div className="skeleton-rows" role="status" aria-label="Loading standings">
+export const SkeletonRows = ({ count = 5, label = 'Loading' }) => (
+  <div className="skeleton-rows" role="status" aria-label={label}>
     {Array.from({ length: count }, (_, i) => (
       <div className="skeleton-list-row" key={i} aria-hidden="true">
         <div className="skeleton skeleton-rank" />

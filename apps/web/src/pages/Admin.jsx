@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, MessageSquareOff, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
+import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, MessageSquareOff, MessagesSquare, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -16,6 +16,7 @@ import { REPORT_REASONS } from '../components/moderation/reasons';
 const TABS = [
   { id: 'reports', label: 'Reports', icon: Flag },
   { id: 'projects', label: 'Projects', icon: FolderGit2 },
+  { id: 'threads', label: 'Discussions', icon: MessagesSquare },
   { id: 'comments', label: 'Comments', icon: MessageSquareOff },
   { id: 'users', label: 'Users', icon: Users },
 ];
@@ -84,6 +85,18 @@ const SearchBox = ({ label, value, onChange }) => (
   </div>
 );
 
+// The four things people can report. `api` is the admin path that hides one.
+const KINDS = {
+  project: { api: 'projects', pageOf: (item) => `/projects/${item.id}` },
+  comment: { api: 'comments', pageOf: (item) => `/projects/${item.projectId}` },
+  thread: { api: 'threads', name: 'discussion', pageOf: (item) => `/discussions/${item.id}` },
+  reply: { api: 'replies', pageOf: (item) => `/discussions/${item.threadId}` },
+};
+const reported = (report) => {
+  const kind = Object.keys(KINDS).find((key) => report[key]);
+  return { kind, item: report[kind] };
+};
+
 const ReportsTab = ({ onChange }) => {
   const { data, error, reload } = useAdminData('/api/admin/reports');
   const { busy, run } = useAction(() => {
@@ -95,7 +108,7 @@ const ReportsTab = ({ onChange }) => {
   const groups = useMemo(() => {
     const byTarget = new Map();
     for (const report of data || []) {
-      const key = report.project?.id ?? report.comment?.id;
+      const key = reported(report).item.id;
       if (!byTarget.has(key)) byTarget.set(key, []);
       byTarget.get(key).push(report);
     }
@@ -113,22 +126,22 @@ const ReportsTab = ({ onChange }) => {
       <AnimatePresence initial={false}>
         {groups.map((reports) => {
           const [first] = reports;
-          const { project, comment } = first;
-          const author = project?.author ?? comment.user;
-          const kind = project ? 'project' : 'comment';
-          const id = (project ?? comment).id;
+          const { kind, item } = reported(first);
+          const { api, name = kind, pageOf } = KINDS[kind];
+          const author = item.author ?? item.user;
+          const excerpt = item.description ?? item.body;
 
           return (
-            <motion.li key={id} layout exit={{ opacity: 0, x: 40 }} className="report-item">
+            <motion.li key={item.id} layout exit={{ opacity: 0, x: 40 }} className="report-item">
               <div className="report-target">
                 <p className="report-kind">
-                  {kind} by <Link to={`/profile/${author.username}`}>@{author.username}</Link>
+                  {name} by <Link to={`/profile/${author.username}`}>@{author.username}</Link>
                   <span className="report-count">
                     {plural(reports.length, 'report')}
                   </span>
                 </p>
-                {project ? <h2>{project.title}</h2> : <blockquote>{comment.content}</blockquote>}
-                {project && <p className="report-excerpt">{project.description}</p>}
+                {item.title ? <h2>{item.title}</h2> : <blockquote>{item.content}</blockquote>}
+                {excerpt && <p className="report-excerpt">{excerpt}</p>}
               </div>
 
               <ul className="report-reasons">
@@ -144,7 +157,7 @@ const ReportsTab = ({ onChange }) => {
               </ul>
 
               <div className="admin-actions">
-                <Link to={`/projects/${project?.id ?? comment.projectId}`} className="btn-ghost btn-sm">
+                <Link to={pageOf(item)} className="btn-ghost btn-sm">
                   <Eye size={14} /> View
                 </Link>
                 <button
@@ -159,9 +172,9 @@ const ReportsTab = ({ onChange }) => {
                   type="button"
                   className="btn-danger btn-sm"
                   disabled={busy}
-                  onClick={() => run('PATCH', `/api/admin/${kind}s/${id}`, { hidden: true }, `The ${kind} is now hidden.`)}
+                  onClick={() => run('PATCH', `/api/admin/${api}/${item.id}`, { hidden: true }, `The ${name} is now hidden.`)}
                 >
-                  <EyeOff size={14} /> Hide {kind}
+                  <EyeOff size={14} /> Hide {name}
                 </button>
               </div>
             </motion.li>
@@ -227,7 +240,65 @@ const ProjectsTab = ({ onChange }) => {
   );
 };
 
-// Comments are hidden from the reports list; this is where that gets undone.
+const ThreadsTab = ({ onChange }) => {
+  const search = useSearch();
+  const { data, error, reload } = useAdminData(`/api/admin/threads?q=${encodeURIComponent(search.query)}`);
+  const { busy, run } = useAction(() => {
+    reload();
+    onChange();
+  });
+
+  return (
+    <>
+      <SearchBox label="Search by title or username" value={search.text} onChange={search.setText} />
+      {error ? (
+        <RequestError error={error} onRetry={reload} />
+      ) : !data ? (
+        <SkeletonRows />
+      ) : data.length === 0 ? (
+        <StatusState code="0" title="No discussions found" />
+      ) : (
+        <ul className="admin-list">
+          {data.map((thread) => {
+            const hidden = Boolean(thread.hiddenAt);
+            return (
+              <li key={thread.id} className={hidden ? 'is-off' : ''}>
+                <Avatar user={thread.author} />
+                <div className="admin-main">
+                  <Link to={`/discussions/${thread.id}`}>{thread.title}</Link>
+                  <p>
+                    @{thread.author.username}, {formatDate(thread.createdAt)}
+                  </p>
+                </div>
+                {thread._count.reports > 0 && <span className="admin-tag warn">{thread._count.reports} open</span>}
+                {hidden && <span className="admin-tag">Hidden</span>}
+                <button
+                  type="button"
+                  className={`${hidden ? 'btn-ghost' : 'btn-danger'} btn-sm`}
+                  disabled={busy}
+                  aria-label={`${hidden ? 'Restore' : 'Hide'} ${thread.title}`}
+                  onClick={() =>
+                    run(
+                      'PATCH',
+                      `/api/admin/threads/${thread.id}`,
+                      { hidden: !hidden },
+                      `"${thread.title}" is ${hidden ? 'public again' : 'now hidden'}.`
+                    )
+                  }
+                >
+                  {hidden ? <Undo2 size={14} /> : <EyeOff size={14} />}
+                  {hidden ? 'Restore' : 'Hide'}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+};
+
+// Comments and replies are hidden from the reports list; this is where that gets undone.
 const CommentsTab = ({ onChange }) => {
   const search = useSearch();
   const { data, error, reload } = useAdminData(`/api/admin/comments?q=${encodeURIComponent(search.query)}`);
@@ -247,35 +318,39 @@ const CommentsTab = ({ onChange }) => {
         <StatusState
           code="0"
           title={search.query ? 'No hidden comments found' : 'No hidden comments'}
-          message={search.query ? undefined : 'Comments you hide from a report show up here, so you can restore them.'}
+          message={search.query ? undefined : 'Comments and replies you hide from a report show up here, so you can restore them.'}
         />
       ) : (
         <ul className="admin-list">
-          {data.map((comment) => (
-            <li key={comment.id}>
-              <Avatar user={comment.user} />
-              <div className="admin-main">
-                <blockquote>{comment.content}</blockquote>
-                <p>
-                  <Link to={`/profile/${comment.user.username}`}>@{comment.user.username}</Link> on{' '}
-                  <Link to={`/projects/${comment.project.id}`}>{comment.project.title}</Link>, hidden{' '}
-                  {formatDate(comment.hiddenAt)}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
-                disabled={busy}
-                aria-label={`Restore comment by @${comment.user.username}`}
-                onClick={() =>
-                  run('PATCH', `/api/admin/comments/${comment.id}`, { hidden: false }, 'The comment is public again.')
-                }
-              >
-                <Undo2 size={14} />
-                Restore
-              </button>
-            </li>
-          ))}
+          {data.map((comment) => {
+            const kind = comment.thread ? 'reply' : 'comment';
+            const parent = comment.thread ?? comment.project;
+            return (
+              <li key={comment.id}>
+                <Avatar user={comment.user} />
+                <div className="admin-main">
+                  <blockquote>{comment.content}</blockquote>
+                  <p>
+                    <Link to={`/profile/${comment.user.username}`}>@{comment.user.username}</Link> on{' '}
+                    <Link to={`/${comment.thread ? 'discussions' : 'projects'}/${parent.id}`}>{parent.title}</Link>, hidden{' '}
+                    {formatDate(comment.hiddenAt)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  disabled={busy}
+                  aria-label={`Restore ${kind} by @${comment.user.username}`}
+                  onClick={() =>
+                    run('PATCH', `/api/admin/${KINDS[kind].api}/${comment.id}`, { hidden: false }, `The ${kind} is public again.`)
+                  }
+                >
+                  <Undo2 size={14} />
+                  Restore
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </>
@@ -372,10 +447,11 @@ export const Admin = () => {
     { label: 'open reports', value: stats?.openReports },
     { label: 'users', value: stats?.users },
     { label: 'projects', value: stats?.projects },
+    { label: 'discussions', value: stats?.discussions },
     { label: 'hidden projects', value: stats?.hiddenProjects },
     { label: 'suspended users', value: stats?.suspendedUsers },
   ];
-  const Tab = { reports: ReportsTab, projects: ProjectsTab, comments: CommentsTab, users: UsersTab }[tab];
+  const Tab = { reports: ReportsTab, projects: ProjectsTab, threads: ThreadsTab, comments: CommentsTab, users: UsersTab }[tab];
 
   return (
     <div className="page-container admin-page">

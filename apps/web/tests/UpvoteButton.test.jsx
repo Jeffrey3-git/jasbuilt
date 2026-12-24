@@ -23,7 +23,7 @@ describe('UpvoteButton', () => {
 
     const button = await screen.findByRole('button');
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('title', 'Log in to upvote builds');
+    expect(button).toHaveAttribute('title', 'Sign in to upvote');
     expect(screen.getByText('5')).toBeInTheDocument();
 
     fireEvent.click(button);

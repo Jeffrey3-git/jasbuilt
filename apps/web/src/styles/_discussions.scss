@@ -1,0 +1,193 @@
+// Discussions: thread list and thread page.
+// Uses the `surface` and `pointer-glow` mixins from home.scss.
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.thread-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.thread-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.15rem 1.25rem;
+  border-radius: 18px;
+  overflow: hidden;
+  @include surface;
+  @include pointer-glow(0.08);
+  transition: border-color 0.3s ease;
+
+  &:hover,
+  &:focus-within { border-color: rgba($color-accent-cyan, 0.25); }
+
+  .thread-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  h2 {
+    font-size: 1.08rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  // The title link covers the row; other controls sit above it.
+  .thread-title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .thread-meta a,
+  .upvote-action-pill {
+    position: relative;
+    z-index: 2;
+  }
+
+  .thread-excerpt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    margin-top: 0.3rem;
+    color: $color-text-muted;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .thread-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.7rem;
+    margin-top: 0.75rem;
+    color: $color-text-dim;
+    font-size: 0.8rem;
+
+    a {
+      font-family: $font-mono;
+      color: $color-text-muted;
+
+      &:hover { color: $color-accent-cyan; }
+    }
+  }
+
+  .thread-stats {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .thread-replies {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: $color-text-muted;
+    font-size: 0.88rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 640px) {
+    flex-wrap: wrap;
+    padding: 1rem;
+
+    .thread-main { flex-basis: calc(100% - 60px); }
+    .thread-stats { margin-left: calc(35px + 1rem); }
+  }
+}
+
+.thread-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.75rem;
+}
+
+.discussion-page {
+  max-width: 820px;
+
+  h1 {
+    font-size: clamp(1.7rem, 4.5vw, 2.6rem);
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .description-text {
+    margin: 1.75rem 0;
+    white-space: pre-wrap; // Keeps the indentation of pasted code
+    overflow-wrap: anywhere;
+  }
+
+  .comment-text { white-space: pre-wrap; }
+
+  .discussion-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 3rem;
+
+    a:hover { color: $color-accent-cyan; }
+    .report-button { margin-left: auto; }
+  }
+
+  .comments-section .comment-meta .reply-op {
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: rgba($color-accent-cyan, 0.1);
+    color: $color-accent-cyan;
+  }
+}
+
+.reply-form {
+  display: flex;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+
+  > div {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.75rem;
+  }
+
+  textarea {
+    width: 100%;
+    padding: 0.85rem 1.1rem;
+    border-radius: $radius-md;
+    @include surface;
+    color: $color-text-main;
+    font: inherit;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    resize: vertical;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+    &::placeholder { color: $color-text-dim; }
+
+    &:focus {
+      outline: none;
+      border-color: rgba($color-accent-cyan, 0.55);
+      box-shadow: 0 0 0 4px rgba($color-accent-cyan, 0.08);
+    }
+  }
+}
