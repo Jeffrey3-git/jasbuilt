@@ -479,31 +479,7 @@
     }
   }
 
-  .profile-avatar {
-    position: relative;
-    width: 104px;
-    height: 104px;
-    border-radius: 50%;
-    padding: 3px;
-    background: $gradient-brand;
-    box-shadow: 0 0 40px -6px rgba($color-accent-cyan, 0.5);
-
-    img,
-    span {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      object-fit: cover;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: $color-surface-alt;
-      font-family: $font-display;
-      font-weight: 700;
-      font-size: 2.2rem;
-      color: $color-text-main;
-    }
-  }
+  .profile-settings { margin-top: 0.9rem; }
 
   .profile-identity {
     h1 {
@@ -866,6 +842,43 @@
     line-height: 1.6;
     overflow-wrap: anywhere;
   }
+}
+
+.profile-avatar {
+  display: block;
+  flex-shrink: 0;
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  padding: 3px;
+  background: $gradient-brand;
+  box-shadow: 0 0 40px -6px rgba($color-accent-cyan, 0.5);
+
+  img,
+  span {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: $color-surface-alt;
+    font-family: $font-display;
+    font-weight: 700;
+    font-size: 2.2rem;
+    color: $color-text-main;
+  }
+}
+
+// Photo inside the small round avatars
+.comment-avatar img,
+.nav-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .comment-avatar {

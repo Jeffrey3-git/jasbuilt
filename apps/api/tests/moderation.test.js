@@ -40,6 +40,7 @@ describe('moderation', () => {
     ['patch', '/comments/x'],
     ['get', '/users'],
     ['patch', '/users/x'],
+    ['delete', '/users/x/avatar'],
   ])('keeps non-admins out of %s /api/admin%s', async (method, path) => {
     expect((await as(null, method, `/api/admin${path}`)).status).toBe(401);
     expect((await as(reader, method, `/api/admin${path}`)).status).toBe(403);

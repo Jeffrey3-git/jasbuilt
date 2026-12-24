@@ -314,11 +314,12 @@
 
   &:hover { background: rgba(#ffffff, 0.03); }
 
-  &.is-off img,
+  &.is-off > img,
   &.is-off .admin-main,
   &.is-off .comment-avatar { opacity: 0.5; }
 
-  img {
+  // Project thumbnails; user photos sit inside .comment-avatar
+  > img {
     width: 76px;
     aspect-ratio: 16 / 9;
     object-fit: cover;
@@ -346,7 +347,7 @@
   @media (max-width: 560px) {
     flex-wrap: wrap;
 
-    img { display: none; }
+    > img { display: none; }
     .admin-main { flex-basis: 60%; }
   }
 }

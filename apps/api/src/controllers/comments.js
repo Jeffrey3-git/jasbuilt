@@ -24,7 +24,7 @@ export const createComment = async (req, res, next) => {
         projectId 
       },
       include: { 
-        user: { select: { username: true, name: true } } 
+        user: { select: { username: true, name: true, avatarUrl: true } } 
       }
     });
 

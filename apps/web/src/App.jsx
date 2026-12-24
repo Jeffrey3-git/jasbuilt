@@ -17,12 +17,14 @@ const loadPages = {
   profile: () => import('./pages/Profile'),
   leaderboard: () => import('./pages/Leaderboard'),
   project: () => import('./pages/ProjectDetail'),
+  settings: () => import('./pages/Settings'),
 };
 const Auth = lazy(() => loadPages.auth().then((m) => ({ default: m.Auth })));
 const Submit = lazy(() => loadPages.submit().then((m) => ({ default: m.Submit })));
 const Profile = lazy(() => loadPages.profile().then((m) => ({ default: m.Profile })));
 const Leaderboard = lazy(() => loadPages.leaderboard().then((m) => ({ default: m.Leaderboard })));
 const ProjectDetail = lazy(() => loadPages.project().then((m) => ({ default: m.ProjectDetail })));
+const Settings = lazy(() => loadPages.settings().then((m) => ({ default: m.Settings })));
 
 // Left out of loadPages: only admins ever need it.
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
@@ -86,6 +88,14 @@ const AnimatedRoutes = () => {
               element={
                 <ProtectedRoute>
                   <Submit />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <Settings />
                 </ProtectedRoute>
               }
             />

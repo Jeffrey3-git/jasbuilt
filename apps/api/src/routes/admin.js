@@ -10,6 +10,7 @@ import {
   setProjectHidden,
   setUserSuspended
 } from '../controllers/admin.js';
+import { removeUserAvatar } from '../controllers/users.js';
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.patch('/projects/:id', setProjectHidden);
 router.patch('/comments/:id', setCommentHidden);
 router.get('/users', getUsers);
 router.patch('/users/:id', setUserSuspended);
+router.delete('/users/:id/avatar', removeUserAvatar);
 
 export default router;

@@ -17,6 +17,7 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { responsiveImage } from '../lib/image';
 import { apiGet, apiSend } from '../lib/api';
 import { ReportButton } from '../components/moderation/ReportButton';
+import { Avatar } from '../components/ui/Avatar';
 import { UpvoteButton } from '../components/ui/UpvoteButton';
 import { LoadingState, RequestError } from '../components/ui/StatusState';
 
@@ -37,12 +38,6 @@ const timeAgo = (iso) => {
   }
   return 'just now';
 };
-
-const Avatar = ({ name }) => (
-  <span className="comment-avatar" aria-hidden="true">
-    {(name || '?').slice(0, 1).toUpperCase()}
-  </span>
-);
 
 export const ProjectDetail = () => {
   const { id } = useParams();
@@ -237,7 +232,7 @@ export const ProjectDetail = () => {
 
             {token ? (
               <form onSubmit={handleCommentSubmit} className="comment-form">
-                <Avatar name={user?.username} />
+                <Avatar user={user} />
                 <input
                   type="text"
                   aria-label="Write a comment"
@@ -275,7 +270,7 @@ export const ProjectDetail = () => {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.35, ease }}
                     >
-                      <Avatar name={comment.user?.username} />
+                      <Avatar user={comment.user} />
                       <div className="comment-body">
                         <p className="comment-meta">
                           <Link to={`/profile/${comment.user?.username}`}>@{comment.user?.username}</Link>

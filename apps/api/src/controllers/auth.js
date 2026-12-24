@@ -40,6 +40,7 @@ export const register = async (req, res, next) => {
         email: user.email,
         school: user.school,
         role: user.role,
+        avatarUrl: user.avatarUrl,
       },
     });
   } catch (err) {
