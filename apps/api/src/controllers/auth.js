@@ -39,6 +39,7 @@ export const register = async (req, res, next) => {
         username: user.username,
         email: user.email,
         school: user.school,
+        role: user.role,
       },
     });
   } catch (err) {
@@ -70,6 +71,10 @@ export const login = async (req, res, next) => {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
+    if (user.suspendedAt) {
+      return res.status(403).json({ message: "This account has been suspended." });
+    }
+
     const token = signToken(user.id);
 
     res.status(200).json({
@@ -80,6 +85,7 @@ export const login = async (req, res, next) => {
         username: user.username,
         email: user.email,
         school: user.school,
+        role: user.role,
         bio: user.bio,
         avatarUrl: user.avatarUrl,
       },
@@ -87,4 +93,10 @@ export const login = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+};
+
+// GET /api/auth/me — lets the site refresh a saved session (role, suspension)
+export const me = (req, res) => {
+  const { suspendedAt, ...user } = req.user;
+  res.json({ user });
 };

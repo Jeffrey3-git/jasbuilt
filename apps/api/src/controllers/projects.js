@@ -1,5 +1,6 @@
 import { prisma } from '../prisma/client.js';
 import { viewerUpvote } from '../prisma/viewerUpvote.js';
+import { publicCounts, visible } from '../prisma/visibility.js';
 
 /**
  * @route   POST /api/projects
@@ -60,7 +61,7 @@ export const getAllProjects = async (req, res, next) => {
     const { tag, school, seekingFeedback } = req.query;
 
     // Dynamic Filter Build Engine (Tech Industry Pattern)
-    const whereClause = {};
+    const whereClause = { ...visible };
 
     if (tag) {
       whereClause.tags = { has: tag };
@@ -78,9 +79,7 @@ export const getAllProjects = async (req, res, next) => {
         author: {
           select: { username: true, name: true, school: true, avatarUrl: true }
         },
-        _count: {
-          select: { upvotes: true, comments: true } // Keeps queries lightning fast via relational aggregates
-        },
+        _count: publicCounts, // Keeps queries lightning fast via relational aggregates
         ...viewerUpvote(req.viewerId)
       },
       orderBy: {
@@ -102,13 +101,12 @@ export const getAllProjects = async (req, res, next) => {
 export const getLeaderboard = async (req, res, next) => {
   try {
     const projects = await prisma.project.findMany({
+      where: visible,
       include: {
         author: { 
           select: { username: true, name: true, school: true, avatarUrl: true } 
         },
-        _count: { 
-          select: { upvotes: true, comments: true } 
-        }
+        _count: publicCounts
       },
       orderBy: {
         upvotes: {
@@ -141,21 +139,29 @@ export const getProjectById = async (req, res, next) => {
         },
         // Pull down all related feedback comments chronologically
         comments: {
+          where: visible,
           include: { 
             user: { select: { username: true, name: true } } 
           },
           orderBy: { createdAt: 'desc' }
         },
         // Aggregate statistics for the UI pills
-        _count: { 
-          select: { upvotes: true, comments: true } 
-        },
+        _count: publicCounts,
         ...viewerUpvote(req.viewerId)
       }
     });
 
     if (!project) {
       return res.status(404).json({ message: 'Project build profile not found.' });
+    }
+
+    // Hidden projects stay visible to their author (with a notice) and to admins.
+    if (project.hiddenAt && project.authorId !== req.viewerId) {
+      const viewer =
+        req.viewerId && (await prisma.user.findUnique({ where: { id: req.viewerId }, select: { role: true } }));
+      if (viewer?.role !== 'ADMIN') {
+        return res.status(404).json({ message: 'Project build profile not found.' });
+      }
     }
 
     res.status(200).json(project);
@@ -175,7 +181,7 @@ export const toggleUpvote = async (req, res, next) => {
     const userId = req.user.id;
 
     // Verify project exists
-    const project = await prisma.project.findUnique({ where: { id: projectId } });
+    const project = await prisma.project.findFirst({ where: { id: projectId, ...visible } });
     if (!project) return res.status(404).json({ message: 'Project not found.' });
 
     // Check for existing upvote relation

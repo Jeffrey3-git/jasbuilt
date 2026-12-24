@@ -1,4 +1,5 @@
 import { prisma } from '../prisma/client.js';
+import { publicCounts, visible } from '../prisma/visibility.js';
 
 /**
  * @route   GET /api/leaderboard
@@ -8,13 +9,12 @@ import { prisma } from '../prisma/client.js';
 export const getLeaderboard = async (req, res, next) => {
   try {
     const topProjects = await prisma.project.findMany({
+      where: visible,
       include: {
         author: {
           select: { username: true, school: true }
         },
-        _count: {
-          select: { upvotes: true, comments: true }
-        }
+        _count: publicCounts
       }
     });
 
