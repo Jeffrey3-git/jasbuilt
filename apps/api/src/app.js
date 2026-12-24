@@ -62,15 +62,14 @@ app.use('/api/leaderboard', leaderboardRoutes);
 app.post('/api/reports', protect, createReport);
 app.use('/api/admin', adminRoutes);
 
-// Error handler
+// Error handler. Only messages meant for visitors go out (`expose` is set on bad
+// requests); anything else could describe the database or server, so it stays in the logs.
 app.use((err, req, res, next) => {
   console.error(`[Error] ${err.message}`);
 
-  res.status(err.status || 500).json({
-    error: {
-      message: err.message || 'Internal Server Error',
-      status: err.status || 500
-    }
+  const status = err.expose ? err.status : 500;
+  res.status(status).json({
+    message: status < 500 ? 'That request could not be read.' : 'Something went wrong on our side. Please try again.'
   });
 });
 

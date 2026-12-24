@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { MessageCircle, MessageSquareText, CodeXml } from 'lucide-react';
 import { responsiveImage } from '../../lib/image';
 import { UpvoteButton } from '../ui/UpvoteButton';
+import { webUrl } from '../../lib/links';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800';
 
@@ -98,7 +99,7 @@ export const ProjectCard = ({ project, author = project.author }) => {
             </span>
           </div>
 
-          {project.githubUrl && (
+          {webUrl(project.githubUrl) && (
             <a
               href={project.githubUrl}
               target="_blank"

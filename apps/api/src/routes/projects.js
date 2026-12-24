@@ -8,7 +8,7 @@ import {
 } from '../controllers/projects.js';
 import { createComment } from '../controllers/comments.js'; // 🆕 Import the new comment helper
 import { protect, optionalAuth } from '../middleware/auth.js';
-import { uploadImage } from '../middleware/upload.js';
+import { readScreenshot } from '../middleware/upload.js';
 
 const router = express.Router();
 
@@ -21,7 +21,7 @@ router.get('/leaderboard', getLeaderboard);
 router.get('/:id', optionalAuth, getProjectById); 
 
 // Protected Action Channels
-router.post('/', protect, uploadImage.single('image'), createProject);
+router.post('/', protect, readScreenshot, createProject);
 router.post('/:id/upvote', protect, toggleUpvote); 
 router.post('/:id/comments', protect, createComment); // 🆕 New comment submission route channel
 
