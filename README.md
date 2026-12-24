@@ -32,6 +32,7 @@ A portfolio showcase platform for Ghanaian student developers — discover, upvo
 - **Leaderboard** — projects ranked by upvotes, with podium styling for the top 3.
 - **Shareable project pages** — every project has its own `/projects/:id` route with a copy-link button, instead of being locked behind a modal.
 - **Responsive navigation** — collapses into a mobile menu below 768px.
+- **Moderation** — anyone can report a project or comment; admins get a dashboard to review reports, hide or restore content, and suspend accounts. Access is enforced by the API on every request.
 - **JWT authentication** — registration and login with bcrypt-hashed passwords.
 
 ## Tech stack
@@ -92,6 +93,15 @@ pnpm --filter @jasbuilt/api exec prisma migrate dev
 pnpm dev
 ```
 Frontend at [http://localhost:5173](http://localhost:5173), API at `http://localhost:5000`.
+
+### Creating an admin
+Register an account, then run this against the database you want:
+
+```bash
+pnpm --filter @jasbuilt/api set-role <username>        # add USER at the end to undo
+```
+
+There is no API for this on purpose: only someone with database access can create an admin.
 
 ## Testing
 
