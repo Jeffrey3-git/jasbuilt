@@ -216,7 +216,13 @@
   }
 
   @media (max-width: 460px) {
-    button { padding: 0.55rem 0.7rem; }
+    overflow-x: auto; // Safety net for long counts or larger text
+    scrollbar-width: none;
+
+    button {
+      padding: 0.55rem 0.55rem;
+      font-size: 0.82rem;
+    }
     svg { display: none; }
   }
 }
@@ -335,6 +341,12 @@
       font-weight: 600;
 
       &:hover { color: $color-accent-cyan; }
+    }
+
+    blockquote {
+      font-size: 0.93rem;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
     }
 
     p {

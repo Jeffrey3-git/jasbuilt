@@ -120,6 +120,31 @@ export const getProjects = async (req, res, next) => {
   }
 };
 
+// GET /api/admin/comments?q= — hidden comments, most recently hidden first
+export const getHiddenComments = async (req, res, next) => {
+  try {
+    const q = searchTerm(req);
+    const comments = await prisma.comment.findMany({
+      where: {
+        hiddenAt: { not: null },
+        ...(q && { OR: [{ content: contains(q) }, { user: { username: contains(q) } }] })
+      },
+      orderBy: { hiddenAt: 'desc' },
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        content: true,
+        hiddenAt: true,
+        user: { select: { username: true, avatarUrl: true } },
+        project: { select: { id: true, title: true } }
+      }
+    });
+    res.json(comments);
+  } catch (error) {
+    next(error);
+  }
+};
+
 // GET /api/admin/users?q=
 export const getUsers = async (req, res, next) => {
   try {

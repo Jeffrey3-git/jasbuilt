@@ -84,6 +84,28 @@ describe('moderation', () => {
     expect(calls).toContainEqual(['PATCH /api/admin/projects/p1', { hidden: true }]);
   });
 
+  it('restores a hidden comment', async () => {
+    let hidden = [{
+      id: 'c1', content: 'Rude words', hiddenAt: '2026-12-02T00:00:00Z',
+      user: { username: 'kofi' }, project: { id: 'p1', title: 'CampusRide' },
+    }];
+    start('/admin', {
+      user: boss,
+      routes: {
+        'GET /api/auth/me': () => json({ user: boss }),
+        'GET /api/admin/comments': () => json(hidden),
+        'PATCH /api/admin/comments/c1': () => { hidden = []; return json({ id: 'c1' }); },
+      },
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Comments' }));
+    expect(await screen.findByText('Rude words')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore comment by @kofi' }));
+
+    expect(await screen.findByText('No hidden comments')).toBeInTheDocument();
+    expect(calls).toContainEqual(['PATCH /api/admin/comments/c1', { hidden: false }]);
+  });
+
   it('shows the admin link once the server says you are an admin', async () => {
     start('/', { user: { ...boss, role: 'USER' }, routes: { 'GET /api/auth/me': () => json({ user: boss }) } });
     expect(await screen.findByRole('link', { name: 'Admin' })).toBeInTheDocument();
