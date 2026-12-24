@@ -87,7 +87,8 @@ describe('pages', () => {
     render(<App />);
 
     expect(await screen.findByTitle('Remove upvote')).toHaveAttribute('aria-pressed', 'true');
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer t');
+    const projectCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/projects/p1'));
+    expect(projectCall[1].headers.Authorization).toBe('Bearer t');
   });
 
   it('signs out with feedback and returns to the home page', async () => {

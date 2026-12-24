@@ -1,0 +1,28 @@
+import { Router } from 'express';
+import { protect, requireAdmin } from '../middleware/auth.js';
+import {
+  dismissReport,
+  getProjects,
+  getReports,
+  getStats,
+  getUsers,
+  setCommentHidden,
+  setProjectHidden,
+  setUserSuspended
+} from '../controllers/admin.js';
+
+const router = Router();
+
+// Every admin route is guarded here, so a new one can't be added unprotected.
+router.use(protect, requireAdmin);
+
+router.get('/stats', getStats);
+router.get('/reports', getReports);
+router.post('/reports/:id/dismiss', dismissReport);
+router.get('/projects', getProjects);
+router.patch('/projects/:id', setProjectHidden);
+router.patch('/comments/:id', setCommentHidden);
+router.get('/users', getUsers);
+router.patch('/users/:id', setUserSuspended);
+
+export default router;

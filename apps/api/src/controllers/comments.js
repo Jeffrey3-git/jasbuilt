@@ -1,4 +1,5 @@
 import { prisma } from '../prisma/client.js';
+import { visible } from '../prisma/visibility.js';
 
 /**
  * @route   POST /api/projects/:id/comments
@@ -12,6 +13,9 @@ export const createComment = async (req, res, next) => {
     if (!content || content.trim() === '') {
       return res.status(400).json({ error: 'Comment content is required' });
     }
+
+    const project = await prisma.project.findFirst({ where: { id: projectId, ...visible }, select: { id: true } });
+    if (!project) return res.status(404).json({ message: 'Project not found.' });
 
     const comment = await prisma.comment.create({
       data: { 

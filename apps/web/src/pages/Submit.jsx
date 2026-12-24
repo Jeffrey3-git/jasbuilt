@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Rocket } from 'lucide-react';
+import { errorText } from '../lib/api';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -70,7 +71,7 @@ export const Submit = () => {
 
       const data = await response.json();
 
-      if (!response.ok) throw new Error(data.message || 'Failed to submit project.');
+      if (!response.ok) throw new Error(errorText(data, 'Failed to submit project.'));
 
       setSuccess(true);
       toast.success(`"${formData.title}" is live on the feed.`, { title: 'Shipped 🚀' });

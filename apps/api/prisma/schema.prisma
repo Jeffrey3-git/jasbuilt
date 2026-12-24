@@ -7,44 +7,68 @@ generator client {
   provider = "prisma-client-js"
 }
 
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ReportReason {
+  SPAM
+  OFFENSIVE
+  STOLEN
+  OFF_TOPIC
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  ACTIONED // The content was hidden
+  DISMISSED // Reviewed, nothing wrong with it
+}
+
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  username  String   @unique
-  password  String // Hashed with bcrypt
-  name      String
-  school    String // e.g., "UG", "KNUST", "Ashesi"
-  bio       String?
-  avatarUrl String?
-  githubUrl String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String    @id @default(uuid())
+  email       String    @unique
+  username    String    @unique
+  password    String // Hashed with bcrypt
+  name        String
+  school      String // e.g., "UG", "KNUST", "Ashesi"
+  bio         String?
+  avatarUrl   String?
+  githubUrl   String?
+  role        Role      @default(USER)
+  suspendedAt DateTime? // Set by an admin; blocks signing in and posting
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   // Relationships
   projects Project[]
   upvotes  Upvote[]
   comments Comment[]
+  reports  Report[]
 
   @@index([username]) // Fast lookups for profile pages (/profile/jas)
 }
 
 model Project {
-  id              String   @id @default(uuid())
+  id              String    @id @default(uuid())
   title           String
-  description     String   @db.Text
+  description     String    @db.Text
   imageUrl        String // Hosted on Cloudinary
   githubUrl       String
   liveUrl         String?
   tags            String[] // e.g., ["React", "Node", "AI"]
-  feedbackRequest String?  @db.Text // What the author specifically wants reviewed, e.g. "Is my auth flow secure?"
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  hiddenAt        DateTime? // Set by an admin; removed from every public view
+  feedbackRequest String?   @db.Text // What the author specifically wants reviewed, e.g. "Is my auth flow secure?"
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   // Relationships
   authorId String
   author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   upvotes  Upvote[]
   comments Comment[]
+  reports  Report[]
 
   @@index([createdAt(sort: Desc)]) // Fast sorting for the trending/latest home feed
 }
@@ -64,14 +88,38 @@ model Upvote {
 }
 
 model Comment {
-  id        String   @id @default(uuid())
-  content   String   @db.Text
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id        String    @id @default(uuid())
+  content   String    @db.Text
+  hiddenAt  DateTime? // Set by an admin
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   // Relationships
   userId    String
-  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reports   Report[]
+}
+
+// A user flagging one project or one comment (exactly one target is set).
+model Report {
+  id         String       @id @default(uuid())
+  reason     ReportReason
+  details    String?      @db.Text
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+  resolvedAt DateTime?
+
+  reporterId String
+  reporter   User     @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  projectId  String?
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  commentId  String?
+  comment    Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  // One report per person per item
+  @@unique([reporterId, projectId])
+  @@unique([reporterId, commentId])
+  @@index([status, createdAt])
 }

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "set-role": "node scripts/set-role.js"
   },
   "devDependencies": {
     "prisma": "^5.22.0",

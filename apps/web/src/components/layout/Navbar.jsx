@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { motion, useScroll, useSpring } from 'motion/react';
-import { Trophy, Menu, X, LayoutGrid, LogOut, Plus, ArrowRight } from 'lucide-react';
+import { Trophy, Menu, X, LayoutGrid, LogOut, Plus, ShieldCheck, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 
@@ -74,6 +74,10 @@ export const Navbar = () => {
               </span>
               @{user?.username}
             </NavItem>
+          )}
+
+          {user?.role === 'ADMIN' && (
+            <NavItem to="/admin" icon={ShieldCheck} onClick={closeMenu}>Admin</NavItem>
           )}
         </div>
 

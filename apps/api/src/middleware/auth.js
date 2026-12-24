@@ -32,15 +32,27 @@ export const protect = async (req, res, next) => {
 
     req.user = await prisma.user.findUnique({
       where: { id: decoded.id },
-      select: { id: true, name: true, username: true, email: true, school: true },
+      select: { id: true, name: true, username: true, email: true, school: true, role: true, suspendedAt: true },
     });
 
     if (!req.user) {
       return res.status(401).json({ error: "User no longer exists" });
     }
 
+    if (req.user.suspendedAt) {
+      return res.status(403).json({ message: "This account has been suspended." });
+    }
+
     next();
   } catch (err) {
     res.status(401).json({ error: "Invalid or expired token" });
   }
+};
+
+/** Use after `protect`. The role is read from the database on every request. */
+export const requireAdmin = (req, res, next) => {
+  if (req.user?.role !== "ADMIN") {
+    return res.status(403).json({ message: "Admins only." });
+  }
+  next();
 };

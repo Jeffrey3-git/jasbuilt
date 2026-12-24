@@ -1,0 +1,341 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { Ban, Check, Eye, EyeOff, Flag, FolderGit2, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
+import { usePageTitle } from '../hooks/usePageTitle';
+import { apiGet, apiSend } from '../lib/api';
+import { responsiveImage } from '../lib/image';
+import { PageHeader } from '../components/layout/PageHeader';
+import { SkeletonRows } from '../components/ui/Skeleton';
+import { RequestError, StatusState } from '../components/ui/StatusState';
+import { REPORT_REASONS } from '../components/moderation/reasons';
+
+const TABS = [
+  { id: 'reports', label: 'Reports', icon: Flag },
+  { id: 'projects', label: 'Projects', icon: FolderGit2 },
+  { id: 'users', label: 'Users', icon: Users },
+];
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+const formatDate = (iso) =>
+  new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Loads an admin endpoint; `reload` refreshes in place without a loading flash. */
+const useAdminData = (path) => {
+  const { token } = useAuth();
+  const [state, setState] = useState({ data: null, error: null });
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiGet(path, { token, signal: controller.signal })
+      .then((result) => setState(result.ok ? { data: result.data, error: null } : { data: null, error: result }))
+      .catch(() => {}); // Aborted
+    return () => controller.abort();
+  }, [path, token, version]);
+
+  return { ...state, reload };
+};
+
+/** Runs one moderation action at a time and reports how it went. */
+const useAction = (onDone) => {
+  const { token } = useAuth();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  const run = async (method, path, body, message) => {
+    setBusy(true);
+    try {
+      await apiSend(method, path, { token, body });
+      toast.success(message);
+      onDone();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return { busy, run };
+};
+
+const useSearch = () => {
+  const [text, setText] = useState('');
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(text.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return { text, setText, query };
+};
+
+const SearchBox = ({ label, value, onChange }) => (
+  <div className="filter-bar">
+    <label className="filter-search">
+      <Search size={16} strokeWidth={2.25} aria-hidden="true" />
+      <input type="search" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  </div>
+);
+
+const ReportsTab = ({ onChange }) => {
+  const { data, error, reload } = useAdminData('/api/admin/reports');
+  const { busy, run } = useAction(() => {
+    reload();
+    onChange();
+  });
+
+  // Several people can report the same thing; show it once.
+  const groups = useMemo(() => {
+    const byTarget = new Map();
+    for (const report of data || []) {
+      const key = report.project?.id ?? report.comment?.id;
+      if (!byTarget.has(key)) byTarget.set(key, []);
+      byTarget.get(key).push(report);
+    }
+    return [...byTarget.values()];
+  }, [data]);
+
+  if (error) return <RequestError error={error} onRetry={reload} />;
+  if (!data) return <SkeletonRows count={3} />;
+  if (groups.length === 0) {
+    return <StatusState icon={ShieldCheck} title="All clear" message="There are no open reports to review." />;
+  }
+
+  return (
+    <ul className="report-list">
+      <AnimatePresence initial={false}>
+        {groups.map((reports) => {
+          const [first] = reports;
+          const { project, comment } = first;
+          const author = project?.author ?? comment.user;
+          const kind = project ? 'project' : 'comment';
+          const id = (project ?? comment).id;
+
+          return (
+            <motion.li key={id} layout exit={{ opacity: 0, x: 40 }} className="report-item">
+              <div className="report-target">
+                <p className="report-kind">
+                  {kind} by <Link to={`/profile/${author.username}`}>@{author.username}</Link>
+                  <span className="report-count">
+                    {plural(reports.length, 'report')}
+                  </span>
+                </p>
+                {project ? <h2>{project.title}</h2> : <blockquote>{comment.content}</blockquote>}
+                {project && <p className="report-excerpt">{project.description}</p>}
+              </div>
+
+              <ul className="report-reasons">
+                {reports.map((report) => (
+                  <li key={report.id}>
+                    <strong>{REPORT_REASONS[report.reason]}</strong>
+                    {report.details && <span> “{report.details}”</span>}
+                    <small>
+                      @{report.reporter.username}, {formatDate(report.createdAt)}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="admin-actions">
+                <Link to={`/projects/${project?.id ?? comment.projectId}`} className="btn-ghost btn-sm">
+                  <Eye size={14} /> View
+                </Link>
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  disabled={busy}
+                  onClick={() => run('POST', `/api/admin/reports/${first.id}/dismiss`, null, 'Kept. The report is closed.')}
+                >
+                  <Check size={14} /> Keep it
+                </button>
+                <button
+                  type="button"
+                  className="btn-danger btn-sm"
+                  disabled={busy}
+                  onClick={() => run('PATCH', `/api/admin/${kind}s/${id}`, { hidden: true }, `The ${kind} is now hidden.`)}
+                >
+                  <EyeOff size={14} /> Hide {kind}
+                </button>
+              </div>
+            </motion.li>
+          );
+        })}
+      </AnimatePresence>
+    </ul>
+  );
+};
+
+const ProjectsTab = ({ onChange }) => {
+  const search = useSearch();
+  const { data, error, reload } = useAdminData(`/api/admin/projects?q=${encodeURIComponent(search.query)}`);
+  const { busy, run } = useAction(() => {
+    reload();
+    onChange();
+  });
+
+  return (
+    <>
+      <SearchBox label="Search by title or username" value={search.text} onChange={search.setText} />
+      {error ? (
+        <RequestError error={error} onRetry={reload} />
+      ) : !data ? (
+        <SkeletonRows />
+      ) : data.length === 0 ? (
+        <StatusState code="0" title="No projects found" />
+      ) : (
+        <ul className="admin-list">
+          {data.map((project) => (
+            <li key={project.id} className={project.hiddenAt ? 'is-off' : ''}>
+              <img {...responsiveImage(project.imageUrl, [80, 160], '76px')} alt="" loading="lazy" />
+              <div className="admin-main">
+                <Link to={`/projects/${project.id}`}>{project.title}</Link>
+                <p>
+                  @{project.author.username}, {formatDate(project.createdAt)}
+                </p>
+              </div>
+              {project._count.reports > 0 && <span className="admin-tag warn">{project._count.reports} open</span>}
+              {project.hiddenAt && <span className="admin-tag">Hidden</span>}
+              <button
+                type="button"
+                className={`${project.hiddenAt ? 'btn-ghost' : 'btn-danger'} btn-sm`}
+                disabled={busy}
+                aria-label={`${project.hiddenAt ? 'Restore' : 'Hide'} ${project.title}`}
+                onClick={() =>
+                  run(
+                    'PATCH',
+                    `/api/admin/projects/${project.id}`,
+                    { hidden: !project.hiddenAt },
+                    project.hiddenAt ? `"${project.title}" is public again.` : `"${project.title}" is now hidden.`
+                  )
+                }
+              >
+                {project.hiddenAt ? <Undo2 size={14} /> : <EyeOff size={14} />}
+                {project.hiddenAt ? 'Restore' : 'Hide'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+};
+
+const UsersTab = ({ onChange }) => {
+  const search = useSearch();
+  const { data, error, reload } = useAdminData(`/api/admin/users?q=${encodeURIComponent(search.query)}`);
+  const { busy, run } = useAction(() => {
+    reload();
+    onChange();
+  });
+
+  return (
+    <>
+      <SearchBox label="Search by name or username" value={search.text} onChange={search.setText} />
+      {error ? (
+        <RequestError error={error} onRetry={reload} />
+      ) : !data ? (
+        <SkeletonRows />
+      ) : data.length === 0 ? (
+        <StatusState code="0" title="No users found" />
+      ) : (
+        <ul className="admin-list">
+          {data.map((user) => (
+            <li key={user.id} className={user.suspendedAt ? 'is-off' : ''}>
+              <span className="comment-avatar" aria-hidden="true">
+                {user.username.slice(0, 1).toUpperCase()}
+              </span>
+              <div className="admin-main">
+                <Link to={`/profile/${user.username}`}>@{user.username}</Link>
+                <p>
+                  {user.name}, {user.school}. {plural(user._count.projects, 'build')}, {plural(user._count.comments, 'comment')}
+                </p>
+              </div>
+              {user.role === 'ADMIN' ? (
+                <span className="admin-tag brand">Admin</span>
+              ) : (
+                <>
+                  {user.suspendedAt && <span className="admin-tag">Suspended</span>}
+                  <button
+                    type="button"
+                    className={`${user.suspendedAt ? 'btn-ghost' : 'btn-danger'} btn-sm`}
+                    disabled={busy}
+                    aria-label={`${user.suspendedAt ? 'Unsuspend' : 'Suspend'} @${user.username}`}
+                    onClick={() => {
+                      if (
+                        !user.suspendedAt &&
+                        !window.confirm(`Suspend @${user.username}? They won't be able to sign in or post until you lift it.`)
+                      ) {
+                        return;
+                      }
+                      run(
+                        'PATCH',
+                        `/api/admin/users/${user.id}`,
+                        { suspended: !user.suspendedAt },
+                        user.suspendedAt ? `@${user.username} can sign in again.` : `@${user.username} is suspended.`
+                      );
+                    }}
+                  >
+                    {user.suspendedAt ? <Undo2 size={14} /> : <Ban size={14} />}
+                    {user.suspendedAt ? 'Unsuspend' : 'Suspend'}
+                  </button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+};
+
+export const Admin = () => {
+  usePageTitle('Admin');
+  const [tab, setTab] = useState('reports');
+  const { data: stats, reload: reloadStats } = useAdminData('/api/admin/stats');
+
+  const cards = [
+    { label: 'open reports', value: stats?.openReports },
+    { label: 'users', value: stats?.users },
+    { label: 'projects', value: stats?.projects },
+    { label: 'hidden projects', value: stats?.hiddenProjects },
+    { label: 'suspended users', value: stats?.suspendedUsers },
+  ];
+  const Tab = { reports: ReportsTab, projects: ProjectsTab, users: UsersTab }[tab];
+
+  return (
+    <div className="page-container admin-page">
+      <PageHeader
+        command="sudo jasbuilt admin"
+        title="Moderation"
+        subtitle="Keep JASBuilt credible. Everything you hide or suspend here can be undone."
+      />
+
+      <dl className="admin-stats">
+        {cards.map((card) => (
+          <div key={card.label}>
+            <dt>{card.label}</dt>
+            <dd>{card.value ?? '—'}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="admin-tabs" role="group" aria-label="Admin sections">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>
+            <Icon size={15} strokeWidth={2.25} />
+            {label}
+            {id === 'reports' && stats?.openReports > 0 && <span className="report-count">{stats.openReports}</span>}
+            {tab === id && <motion.span layoutId="admin-tab" className="admin-tab-indicator" />}
+          </button>
+        ))}
+      </div>
+
+      <Tab onChange={reloadStats} />
+    </div>
+  );
+};
