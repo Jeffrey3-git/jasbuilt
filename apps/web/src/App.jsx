@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
+import { NotificationsProvider } from './hooks/useNotifications';
 import { ToastProvider } from './hooks/useToast';
 import { useSessionRefresh } from './hooks/useSessionRefresh';
 
@@ -19,6 +20,7 @@ const loadPages = {
   leaderboard: () => import('./pages/Leaderboard'),
   project: () => import('./pages/ProjectDetail'),
   editProject: () => import('./pages/EditProject'),
+  notifications: () => import('./pages/Notifications'),
   requests: () => import('./pages/Requests'),
   settings: () => import('./pages/Settings'),
   discussions: () => import('./pages/Discussions'),
@@ -34,6 +36,7 @@ const Profile = lazy(() => loadPages.profile().then((m) => ({ default: m.Profile
 const Leaderboard = lazy(() => loadPages.leaderboard().then((m) => ({ default: m.Leaderboard })));
 const ProjectDetail = lazy(() => loadPages.project().then((m) => ({ default: m.ProjectDetail })));
 const EditProject = lazy(() => loadPages.editProject().then((m) => ({ default: m.EditProject })));
+const Notifications = lazy(() => loadPages.notifications().then((m) => ({ default: m.Notifications })));
 const Requests = lazy(() => loadPages.requests().then((m) => ({ default: m.Requests })));
 const Settings = lazy(() => loadPages.settings().then((m) => ({ default: m.Settings })));
 const Discussions = lazy(() => loadPages.discussions().then((m) => ({ default: m.Discussions })));
@@ -120,6 +123,14 @@ const AnimatedRoutes = () => {
               }
             />
             <Route
+              path="/notifications"
+              element={
+                <ProtectedRoute>
+                  <Notifications />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/requests"
               element={
                 <ProtectedRoute>
@@ -181,20 +192,22 @@ function App() {
     // The CSS reduced-motion rule can't reach JS-driven animations; this does.
     <MotionConfig reducedMotion="user">
       <AuthProvider>
-        <ToastProvider>
-          <BrowserRouter>
-            <div className="app-shell">
-              <SessionRefresh />
-              <Navbar />
-
-              <div className="app-content">
-                <AnimatedRoutes />
+        <NotificationsProvider>
+          <ToastProvider>
+            <BrowserRouter>
+              <div className="app-shell">
+                <SessionRefresh />
+                <Navbar />
+  
+                <div className="app-content">
+                  <AnimatedRoutes />
+                </div>
+  
+                <Footer />
               </div>
-
-              <Footer />
-            </div>
-          </BrowserRouter>
-        </ToastProvider>
+            </BrowserRouter>
+          </ToastProvider>
+        </NotificationsProvider>
       </AuthProvider>
     </MotionConfig>
   );

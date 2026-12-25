@@ -1,5 +1,6 @@
 import { prisma } from '../prisma/client.js';
 import { visible } from '../prisma/visibility.js';
+import { notify } from '../services/notify.js';
 
 const MAX_MESSAGE = 1000;
 const MAX_PENDING = 10; // Per person, so nobody can message every project at once
@@ -43,6 +44,7 @@ export const createJoinRequest = async (req, res, next) => {
       data: { role, message, userId: req.user.id, projectId: req.params.id },
       select: { id: true, role: true, status: true }
     });
+    await notify('REQUEST', { to: project.authorId, from: req.user.id, joinRequestId: request.id });
     res.status(201).json(request);
   } catch (error) {
     if (error.code === 'P2002') return res.status(409).json({ message: "You've already sent a request for this project." });
@@ -109,10 +111,13 @@ export const answerJoinRequest = async (req, res, next) => {
     });
     if (!count) return res.status(404).json({ message: 'That request is no longer waiting for an answer.' });
 
-    const { user } = await prisma.joinRequest.findUnique({
+    const { userId, user } = await prisma.joinRequest.findUnique({
       where: { id: req.params.id },
-      select: { user: { select: { ...person, email: true } } }
+      select: { userId: true, user: { select: { ...person, email: true } } }
     });
+    if (status === 'ACCEPTED') {
+      await notify('REQUEST_ACCEPTED', { to: userId, from: req.user.id, joinRequestId: req.params.id });
+    }
     res.status(200).json({ status, user: withContact(user, status) });
   } catch (error) {
     next(error);

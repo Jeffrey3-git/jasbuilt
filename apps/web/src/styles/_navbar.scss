@@ -251,11 +251,32 @@
     }
   }
 
+  .nav-menu-signout { display: none; }
+
+  @media (max-width: 480px) {
+    .btn-logout { display: none; }
+
+    .nav-links .nav-menu-signout {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border: 0;
+      background: none;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: $color-text-muted;
+      text-align: left;
+      cursor: pointer;
+    }
+  }
+
   @media (max-width: 380px) {
     gap: 0.5rem;
 
     .nav-brand { font-size: 1.05rem; }
     .btn-sm { padding: 0.45rem 0.75rem; }
+    .btn-sm > svg { display: none; }
   }
 }
 
