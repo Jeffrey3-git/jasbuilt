@@ -6,7 +6,7 @@ import { Avatar } from './Avatar';
 import { MarkdownField } from './MarkdownField';
 
 /** Writes a comment or reply. `onSend` receives the text and throws an Error to show when it fails. */
-export const ReplyForm = ({ onSend, label, placeholder, button, sent }) => {
+export const ReplyForm = ({ onSend, label, placeholder, button, sent, autoFocus }) => {
   const { user } = useAuth();
   const toast = useToast();
   const [content, setContent] = useState('');
@@ -33,6 +33,7 @@ export const ReplyForm = ({ onSend, label, placeholder, button, sent }) => {
       <div>
         <MarkdownField
           aria-label={label}
+          autoFocus={autoFocus}
           placeholder={placeholder}
           rows="3"
           maxLength={2000}

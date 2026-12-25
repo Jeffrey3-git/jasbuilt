@@ -33,7 +33,7 @@ export const getNotifications = async (req, res, next) => {
         createdAt: true,
         actor: { select: { username: true, name: true, avatarUrl: true } },
         comment: { select: { project: titled } },
-        reply: { select: { thread: titled } },
+        reply: { select: { thread: titled, parent: { select: { userId: true } } } },
         joinRequest: { select: { role: true, project: titled } }
       }
     });
@@ -44,7 +44,8 @@ export const getNotifications = async (req, res, next) => {
         isNew: !readAt,
         role: joinRequest?.role,
         project: comment?.project ?? joinRequest?.project,
-        thread: reply?.thread
+        thread: reply?.thread,
+        toMyReply: reply?.parent?.userId === req.user.id
       }))
     );
   } catch (error) {

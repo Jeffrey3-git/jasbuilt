@@ -13,7 +13,11 @@ import { LoadingState, RequestError, StatusState } from '../components/ui/Status
 // What happened, and where it leads
 const KINDS = {
   COMMENT: ({ project }) => ({ text: 'commented on', title: project.title, to: `/projects/${project.id}` }),
-  REPLY: ({ thread }) => ({ text: 'replied to', title: thread.title, to: `/discussions/${thread.id}` }),
+  REPLY: ({ thread, toMyReply }) => ({
+    text: toMyReply ? 'replied to you in' : 'replied to',
+    title: thread.title,
+    to: `/discussions/${thread.id}`,
+  }),
   REQUEST: ({ project, role }) => ({ text: `offered to help as ${role} on`, title: project.title, to: '/requests' }),
   REQUEST_ACCEPTED: ({ project }) => ({ text: 'accepted your offer to help with', title: project.title, to: '/requests' }),
 };
@@ -50,7 +54,7 @@ export const Notifications = () => {
       <PageHeader
         command="~/notifications"
         title="Notifications"
-        subtitle="Comments on your projects, replies to your discussions, and offers to help."
+        subtitle="Comments on your projects, replies to you, and offers to help."
       />
 
       {error ? (

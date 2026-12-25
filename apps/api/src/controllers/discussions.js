@@ -16,11 +16,12 @@ const contains = (value) => ({ contains: value, mode: 'insensitive' });
 // `id` breaks ties, so paging never repeats or skips a thread.
 const SORTS = {
   newest: [{ createdAt: 'desc' }, { id: 'desc' }],
-  active: [{ lastActivityAt: 'desc' }, { id: 'desc' }]
+  active: [{ lastActivityAt: 'desc' }, { id: 'desc' }],
+  top: [{ upvotes: { _count: 'desc' } }, { createdAt: 'desc' }, { id: 'desc' }]
 };
 
 /**
- * @route   GET /api/discussions?sort=newest|active&tag=&q=&page=
+ * @route   GET /api/discussions?sort=newest|active|top&tag=&q=&page=
  * @desc    One page of threads
  * @access  Public
  */
@@ -38,7 +39,7 @@ export const getThreads = async (req, res, next) => {
           OR: [{ title: contains(q) }, { body: contains(q) }, { author: { username: contains(q.replace(/^@/, '')) } }]
         })
       },
-      orderBy: req.query.sort === 'active' ? SORTS.active : SORTS.newest,
+      orderBy: Object.hasOwn(SORTS, req.query.sort) ? SORTS[req.query.sort] : SORTS.newest,
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE + 1, // One extra tells us whether there is another page
       include: { author: authorSelect, _count: threadCounts, ...viewerUpvote(req.viewerId) }
@@ -48,6 +49,21 @@ export const getThreads = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+const replySelect = { id: true, parentId: true, content: true, createdAt: true, user: authorSelect };
+
+/** Drops hidden replies, leaving an empty placeholder where someone answered one. Expects oldest first. */
+const withoutHidden = (replies) => {
+  const answered = new Set();
+  return replies
+    .reduceRight((kept, { hiddenAt, ...reply }) => {
+      if (hiddenAt && !answered.has(reply.id)) return kept;
+      if (reply.parentId) answered.add(reply.parentId);
+      kept.push(hiddenAt ? { id: reply.id, parentId: reply.parentId, removed: true } : reply);
+      return kept;
+    }, [])
+    .reverse();
 };
 
 /**
@@ -62,9 +78,8 @@ export const getThread = async (req, res, next) => {
       include: {
         author: authorSelect,
         replies: {
-          where: visible,
-          orderBy: { createdAt: 'asc' },
-          select: { id: true, content: true, createdAt: true, user: authorSelect }
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          select: { ...replySelect, hiddenAt: true }
         },
         _count: threadCounts,
         ...viewerUpvote(req.viewerId)
@@ -74,7 +89,7 @@ export const getThread = async (req, res, next) => {
     if (!thread || (await isHiddenFrom(thread, req.viewerId))) {
       return res.status(404).json({ message: 'Discussion not found.' });
     }
-    res.json(thread);
+    res.json({ ...thread, replies: withoutHidden(thread.replies) });
   } catch (error) {
     next(error);
   }
@@ -114,6 +129,7 @@ const findVisibleThread = (id) => prisma.thread.findFirst({ where: { id, ...visi
 
 /**
  * @route   POST /api/discussions/:id/replies
+ * @desc    Replies to the thread, or to another reply in it when `parentId` is given
  * @access  Private
  */
 export const createReply = async (req, res, next) => {
@@ -126,14 +142,25 @@ export const createReply = async (req, res, next) => {
     const thread = await findVisibleThread(threadId);
     if (!thread) return res.status(404).json({ message: 'Discussion not found.' });
 
+    const parentId = req.body?.parentId ?? null;
+    const parent =
+      typeof parentId === 'string' &&
+      (await prisma.reply.findFirst({ where: { id: parentId, threadId, ...visible }, select: { userId: true } }));
+    if (parentId !== null && !parent) {
+      return res.status(404).json({ message: 'The reply you are answering was removed.' });
+    }
+
     const [reply] = await prisma.$transaction([
       prisma.reply.create({
-        data: { content, threadId, userId: req.user.id },
-        select: { id: true, content: true, createdAt: true, user: authorSelect }
+        data: { content, threadId, parentId, userId: req.user.id },
+        select: replySelect
       }),
       prisma.thread.update({ where: { id: threadId }, data: { lastActivityAt: new Date() } })
     ]);
-    await notify('REPLY', { to: thread.authorId, from: req.user.id, replyId: reply.id });
+    // The thread's author and whoever is being answered, once each
+    for (const to of new Set([thread.authorId, parent ? parent.userId : thread.authorId])) {
+      await notify('REPLY', { to, from: req.user.id, replyId: reply.id });
+    }
     res.status(201).json(reply);
   } catch (error) {
     next(error);

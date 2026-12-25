@@ -131,6 +131,49 @@ describe('discussions', () => {
     expect((await replies()).replies).toHaveLength(1);
   });
 
+  it('nests replies, only under a visible reply in the same thread', async () => {
+    const { id } = await start();
+    const { id: otherId } = await start(ama, { title: 'Other' });
+    const answer = (parentId, threadId = id) =>
+      as(kofi, 'post', `/api/discussions/${threadId}/replies`).send({ content: 'Agreed', parentId });
+    const { body: first } = await reply(ama, id);
+    expect(first.parentId).toBeNull();
+
+    const res = await answer(first.id);
+    expect([res.status, res.body.parentId]).toEqual([201, first.id]);
+    expect((await answer(first.id, otherId)).status).toBe(404);
+    for (const bad of ['missing', '', 5, { not: 'x' }]) expect((await answer(bad)).status).toBe(404);
+
+    await as(admin, 'patch', `/api/admin/replies/${first.id}`).send({ hidden: true });
+    expect((await answer(first.id)).status).toBe(404);
+  });
+
+  it('keeps only an empty placeholder for a hidden reply that has answers', async () => {
+    const { id } = await start();
+    const { body: bad } = await reply(kofi, id, 'Rude words');
+    const { body: good } = await as(ama, 'post', `/api/discussions/${id}/replies`).send({ content: 'Be nice', parentId: bad.id });
+    const hide = (replyId) => as(admin, 'patch', `/api/admin/replies/${replyId}`).send({ hidden: true });
+    const seen = async () => (await request(app).get(`/api/discussions/${id}`)).body;
+
+    await hide(bad.id);
+    const thread = await seen();
+    expect(thread.replies[0]).toEqual({ id: bad.id, parentId: null, removed: true });
+    expect(thread.replies[1]).toMatchObject({ id: good.id, parentId: bad.id, content: 'Be nice' });
+    expect(thread._count.replies).toBe(1);
+
+    await hide(good.id);
+    expect((await seen()).replies).toEqual([]);
+  });
+
+  it('sorts by most upvotes, then newest', async () => {
+    const liked = await start(ama, { title: 'Liked' });
+    await start(ama, { title: 'Older' });
+    await start(ama, { title: 'Newer' });
+    await as(kofi, 'post', `/api/discussions/${liked.id}/upvote`);
+    expect(await titles('?sort=top')).toEqual(['Liked', 'Newer', 'Older']);
+    expect(await titles('?sort=constructor')).toEqual(['Newer', 'Older', 'Liked']);
+  });
+
   it('reports threads and replies, and closing one report leaves the others open', async () => {
     const { id: threadId } = await start();
     const { id: otherId } = await start(ama, { title: 'Other' });

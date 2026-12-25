@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { SignInLink } from '../components/ui/SignInLink';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { apiGet, apiSend } from '../lib/api';
+import { nestReplies } from '../lib/replies';
 import { timeAgo } from '../lib/time';
+import { ReplyList } from '../components/discussions/ReplyItem';
 import { ReportButton } from '../components/moderation/ReportButton';
 import { Avatar } from '../components/ui/Avatar';
 import { LoadingState, RequestError } from '../components/ui/StatusState';
@@ -58,8 +60,11 @@ export const Discussion = () => {
   }
 
   const { author, replies } = thread;
-  const sendReply = async (content) => {
-    const reply = await apiSend('POST', `/api/discussions/${thread.id}/replies`, { token, body: { content } });
+  const sendReply = async (content, parentId) => {
+    const reply = await apiSend('POST', `/api/discussions/${thread.id}/replies`, {
+      token,
+      body: { content, parentId },
+    });
     setThread((current) => ({ ...current, replies: [...current.replies, reply] }));
   };
 
@@ -112,36 +117,18 @@ export const Discussion = () => {
       <section className="comments-section" aria-label="Replies">
         <h2 className="section-label">
           <span>// replies</span>
-          <span className="section-count">{replies.length}</span>
+          <span className="section-count">{replies.filter((reply) => !reply.removed).length}</span>
         </h2>
 
         {replies.length === 0 ? (
           <p className="comments-empty">No replies yet. Be the first to weigh in.</p>
         ) : (
-          <ul className="comments-list">
-            <AnimatePresence initial={false}>
-              {replies.map((reply) => (
-                <motion.li
-                  key={reply.id}
-                  className="comment-item"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35, ease }}
-                >
-                  <Avatar user={reply.user} />
-                  <div className="comment-body">
-                    <div className="comment-meta">
-                      <Link to={`/profile/${reply.user.username}`}>@{reply.user.username}</Link>
-                      {reply.user.username === author.username && <span className="reply-op">author</span>}
-                      <span>{timeAgo(reply.createdAt)}</span>
-                      <ReportButton target={{ replyId: reply.id }} what="reply" ownerUsername={reply.user.username} />
-                    </div>
-                    <Markdown className="comment-text">{reply.content}</Markdown>
-                  </div>
-                </motion.li>
-              ))}
-            </AnimatePresence>
-          </ul>
+          <ReplyList
+            nodes={nestReplies(replies)}
+            authorName={author.username}
+            onReply={token && !thread.hiddenAt ? sendReply : undefined}
+            className="comments-list"
+          />
         )}
 
         {thread.hiddenAt ? null : token ? (

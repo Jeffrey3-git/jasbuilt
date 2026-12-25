@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from '../src/App';
+import { nestReplies } from '../src/lib/replies';
 
 const json = (body, status = 200) =>
   Promise.resolve({ ok: status < 300, status, json: () => Promise.resolve(body) });
@@ -86,6 +87,42 @@ describe('discussions', () => {
     const added = await screen.findByText('Thanks!', { selector: '.comment-text p' });
     expect(screen.getByText('Read the docs').compareDocumentPosition(added)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await waitFor(() => expect(box).toHaveValue(''));
+  });
+
+  it('answers a reply underneath it, and shows removed ones as a placeholder', async () => {
+    const at = '2026-12-02T00:00:00Z';
+    start('/discussions/t1', {
+      'GET /api/discussions/t1': () =>
+        json({
+          ...thread('t1', 'First'),
+          replies: [
+            { id: 'r1', parentId: null, removed: true },
+            { id: 'r2', parentId: 'r1', content: 'Read the docs', createdAt: at, user: kofi },
+          ],
+        }),
+      'POST /api/discussions/t1/replies': () =>
+        json({ id: 'r3', parentId: 'r2', content: 'Which page?', createdAt: at, user: ama }, 201),
+    });
+
+    expect(await screen.findByText('This reply was removed.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reply to @kofi' }));
+    const box = screen.getByLabelText('Your reply to @kofi');
+    fireEvent.change(box, { target: { value: 'Which page?' } });
+    fireEvent.submit(box.closest('form'));
+
+    const added = await screen.findByText('Which page?', { selector: '.comment-text p' });
+    const parent = screen.getByText('Read the docs').closest('.reply-node');
+    expect(parent).toContainElement(added);
+    expect(calls).toContainEqual(['POST /api/discussions/t1/replies', { content: 'Which page?', parentId: 'r2' }]);
+    await waitFor(() => expect(screen.queryByLabelText('Your reply to @kofi')).toBeNull());
+  });
+
+  it('nests three levels, then names who is being answered', () => {
+    const reply = (id, parentId) => ({ id, parentId, user: { username: `u${id}` } });
+    const [one, two] = nestReplies([reply('1', null), reply('2', '1'), reply('3', '2'), reply('4', '3'), reply('5', '4'), reply('6', null)]);
+    const deepest = one.children[0].children;
+    expect(deepest.map((n) => [n.reply.id, n.level, n.answering])).toEqual([['3', 3, undefined], ['4', 3, 'u3'], ['5', 3, 'u4']]);
+    expect(two.reply.id).toBe('6');
   });
 
   it('lets signed-out visitors read but not reply', async () => {
