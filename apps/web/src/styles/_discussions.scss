@@ -131,11 +131,8 @@
 
   .description-text {
     margin: 1.75rem 0;
-    white-space: pre-wrap; // Keeps the indentation of pasted code
     overflow-wrap: anywhere;
   }
-
-  .comment-text { white-space: pre-wrap; }
 
   .discussion-actions {
     display: flex;
@@ -159,7 +156,7 @@
 .reply-form {
   display: flex;
   gap: 0.85rem;
-  margin-top: 0.5rem;
+  margin: 0.5rem 0 1.75rem;
 
   > div {
     flex: 1;

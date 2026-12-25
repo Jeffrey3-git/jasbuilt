@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { MessageCircle, MessageSquareText, CodeXml, Users } from 'lucide-react';
 import { Screenshot } from '../ui/Screenshot';
 import { UpvoteButton } from '../ui/UpvoteButton';
+import { plainText } from '../../lib/markdown';
 import { webUrl } from '../../lib/links';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800';
@@ -76,7 +77,7 @@ export const ProjectCard = ({ project, author = project.author }) => {
           {author?.username && <p className="author-tag">@{author.username}</p>}
         </div>
 
-        <p className="card-description">{project.description}</p>
+        <p className="card-description">{plainText(project.description)}</p>
 
         {project.lookingFor?.length > 0 && (
           <p className="card-looking">

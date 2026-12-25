@@ -10,7 +10,6 @@ import {
   CodeXml,
   ExternalLink,
   MessageCircle,
-  SendHorizontal,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
@@ -21,6 +20,8 @@ import { apiGet, apiSend } from '../lib/api';
 import { timeAgo } from '../lib/time';
 import { ReportButton } from '../components/moderation/ReportButton';
 import { Avatar } from '../components/ui/Avatar';
+import { Markdown } from '../components/ui/Markdown';
+import { ReplyForm } from '../components/ui/ReplyForm';
 import { UpvoteButton } from '../components/ui/UpvoteButton';
 import { LoadingState, RequestError } from '../components/ui/StatusState';
 import { OwnerActions } from '../components/projects/OwnerActions';
@@ -39,8 +40,6 @@ export const ProjectDetail = () => {
   const [reloadKey, setReloadKey] = useState(0);
   const retry = useCallback(() => setReloadKey((k) => k + 1), []);
 
-  const [commentText, setCommentText] = useState('');
-  const [posting, setPosting] = useState(false);
   const [copied, setCopied] = useState(false);
 
   usePageTitle(project?.title || 'Project');
@@ -67,27 +66,11 @@ export const ProjectDetail = () => {
     return () => controller.abort();
   }, [id, reloadKey, token]);
 
-  const handleCommentSubmit = async (e) => {
-    e.preventDefault();
-    if (!commentText.trim() || posting) return;
-
-    setPosting(true);
-    try {
-      const data = await apiSend('POST', `/api/projects/${id}/comments`, {
-        token,
-        body: { content: commentText },
-      });
-
-      // Fill in the author locally in case the API response omits it.
-      const newComment = { ...data, user: data.user || { username: user?.username, name: user?.name } };
-      setProject((prev) => ({ ...prev, comments: [newComment, ...(prev.comments || [])] }));
-      setCommentText('');
-      toast.success('Comment posted.');
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setPosting(false);
-    }
+  const sendComment = async (content) => {
+    const data = await apiSend('POST', `/api/projects/${id}/comments`, { token, body: { content } });
+    // Fill in the author locally in case the API response omits it.
+    const newComment = { ...data, user: data.user || { username: user?.username, name: user?.name } };
+    setProject((prev) => ({ ...prev, comments: [newComment, ...(prev.comments || [])] }));
   };
 
   const handleCopyLink = async () => {
@@ -207,7 +190,7 @@ export const ProjectDetail = () => {
           <div className="section-label">
             <span>// about</span>
           </div>
-          <p className="description-text">{project.description}</p>
+          <Markdown className="description-text">{project.description}</Markdown>
 
           {project.feedbackRequest && (
             <div className="feedback-request-callout">
@@ -241,25 +224,13 @@ export const ProjectDetail = () => {
             </div>
 
             {token ? (
-              <form onSubmit={handleCommentSubmit} className="comment-form">
-                <Avatar user={user} />
-                <input
-                  type="text"
-                  aria-label="Write a comment"
-                  placeholder="Drop a review, a bug report, or a kind word…"
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  maxLength={1000}
-                />
-                <button
-                  type="submit"
-                  className="btn-brand btn-icon"
-                  disabled={!commentText.trim() || posting}
-                  aria-label="Post comment"
-                >
-                  <SendHorizontal size={16} strokeWidth={2.25} />
-                </button>
-              </form>
+              <ReplyForm
+                onSend={sendComment}
+                label="Write a comment"
+                placeholder="Drop a review, a bug report, or a kind word…"
+                button="Comment"
+                sent="Comment posted."
+              />
             ) : (
               <p className="login-prompt">
                 <SignInLink>Sign in</SignInLink> to join the thread.
@@ -291,7 +262,7 @@ export const ProjectDetail = () => {
                             ownerUsername={comment.user?.username}
                           />
                         </p>
-                        <p className="comment-text">{comment.content}</p>
+                        <Markdown className="comment-text">{comment.content}</Markdown>
                       </div>
                     </motion.li>
                   ))}

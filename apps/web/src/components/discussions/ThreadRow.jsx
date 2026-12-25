@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { MessageCircle } from 'lucide-react';
 import { timeAgo } from '../../lib/time';
+import { plainText } from '../../lib/markdown';
 import { trackPointer } from '../projects/ProjectCard';
 import { Avatar } from '../ui/Avatar';
 import { UpvoteButton } from '../ui/UpvoteButton';
@@ -25,7 +26,7 @@ export const ThreadRow = ({ thread }) => {
             {thread.title}
           </Link>
         </h2>
-        <p className="thread-excerpt">{thread.body}</p>
+        <p className="thread-excerpt">{plainText(thread.body)}</p>
         <div className="thread-meta">
           {thread.tags.map((tag) => (
             <span key={tag} className="tech-tag">{tag}</span>

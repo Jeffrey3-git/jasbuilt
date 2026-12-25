@@ -6,6 +6,7 @@ import { DISCUSSION_TOPICS } from '@shared/index';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { MarkdownField } from '../components/ui/MarkdownField';
 import { apiSend } from '../lib/api';
 
 const MAX_TOPICS = 3;
@@ -70,13 +71,13 @@ export const NewDiscussion = () => {
 
         <div className="form-group">
           <label htmlFor="thread-body">Details</label>
-          <textarea
+          <MarkdownField
             id="thread-body"
             required
             rows="8"
             maxLength={5000}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={setBody}
             placeholder="Give some context. What are you building, and where are you stuck?"
           />
         </div>
