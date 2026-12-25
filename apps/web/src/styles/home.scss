@@ -486,7 +486,7 @@
     }
   }
 
-  .profile-settings { margin-top: 0.9rem; }
+  .profile-settings { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
 
   .profile-identity {
     h1 {

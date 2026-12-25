@@ -249,12 +249,22 @@ export const getProjectById = async (req, res, next) => {
         },
         // Aggregate statistics for the UI pills
         _count: publicCounts,
-        ...viewerUpvote(req.viewerId)
+        ...viewerUpvote(req.viewerId),
+        // Only the viewer's own request, never anyone else's
+        ...(req.viewerId && {
+          joinRequests: { where: { userId: req.viewerId }, select: { id: true, role: true, status: true } }
+        })
       }
     });
 
     if (!project || (await isHiddenFrom(project, req.viewerId))) {
       return res.status(404).json({ message: 'Project build profile not found.' });
+    }
+
+    if (req.viewerId && project.authorId === req.viewerId) {
+      project.pendingRequests = await prisma.joinRequest.count({
+        where: { projectId: id, status: 'PENDING', user: { suspendedAt: null } }
+      });
     }
 
     res.status(200).json(project);

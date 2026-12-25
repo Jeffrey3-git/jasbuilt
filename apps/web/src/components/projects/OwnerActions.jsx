@@ -1,22 +1,16 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { apiSend } from '../../lib/api';
+import { Dialog } from '../ui/Dialog';
 
 const DeleteDialog = ({ project, onClose }) => {
-  const ref = useRef(null);
-  const titleId = useId();
   const navigate = useNavigate();
   const { token, user } = useAuth();
   const toast = useToast();
   const [deleting, setDeleting] = useState(false);
-
-  // A native modal dialog brings focus trapping and Escape-to-close with it.
-  useEffect(() => {
-    ref.current?.showModal?.();
-  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -32,32 +26,20 @@ const DeleteDialog = ({ project, onClose }) => {
   };
 
   return (
-    <dialog
-      ref={ref}
-      className="report-dialog"
-      aria-labelledby={titleId}
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <form onSubmit={submit}>
-        <p className="page-command">
-          <span className="page-command-prompt">$</span> jasbuilt rm ./my-project
-        </p>
-        <h2 id={titleId}>Delete this project?</h2>
-        <p className="dialog-text">
-          <strong>{project.title}</strong> will be removed for good, along with its screenshot, upvotes and comments.
-          This can't be undone.
-        </p>
-        <div className="report-actions">
-          <button type="button" className="btn-ghost" onClick={onClose}>
-            Keep it
-          </button>
-          <button type="submit" className="btn-danger" disabled={deleting}>
-            {deleting ? 'Deleting…' : 'Delete project'}
-          </button>
-        </div>
-      </form>
-    </dialog>
+    <Dialog command="jasbuilt rm ./my-project" title="Delete this project?" onSubmit={submit} onClose={onClose}>
+      <p className="dialog-text">
+        <strong>{project.title}</strong> will be removed for good, along with its screenshot, upvotes and comments.
+        This can't be undone.
+      </p>
+      <div className="report-actions">
+        <button type="button" className="btn-ghost" onClick={onClose}>
+          Keep it
+        </button>
+        <button type="submit" className="btn-danger" disabled={deleting}>
+          {deleting ? 'Deleting…' : 'Delete project'}
+        </button>
+      </div>
+    </Dialog>
   );
 };
 

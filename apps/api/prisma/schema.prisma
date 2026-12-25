@@ -51,6 +51,7 @@ model User {
   threads       Thread[]
   replies       Reply[]
   threadUpvotes ThreadUpvote[]
+  joinRequests  JoinRequest[]
 
   @@index([username]) // Fast lookups for profile pages (/profile/jas)
   opportunities Opportunity[]
@@ -77,6 +78,7 @@ model Project {
   upvotes  Upvote[]
   comments Comment[]
   reports  Report[]
+  joinRequests JoinRequest[]
 
   @@index([createdAt(sort: Desc)]) // Fast sorting for the trending/latest home feed
 }
@@ -246,4 +248,28 @@ model Opportunity {
 
   @@index([status, expiresAt])
   @@index([submittedById])
+}
+
+enum JoinRequestStatus {
+  PENDING // Waiting for the project owner
+  ACCEPTED // Both people can see each other's email address
+  DECLINED
+}
+
+/// Someone offering to help with a project. Only they and its owner can see it.
+model JoinRequest {
+  id        String            @id @default(uuid())
+  role      String // One of the project's lookingFor roles when it was sent
+  message   String            @db.Text
+  status    JoinRequestStatus @default(PENDING)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId]) // One per person, so a declined request can't be sent again
+  @@index([projectId, status])
 }

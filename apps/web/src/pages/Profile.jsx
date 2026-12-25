@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Rocket, LogOut, Settings } from 'lucide-react';
+import { Inbox, Rocket, LogOut, Settings } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -129,10 +129,16 @@ export function Profile() {
             {profile.school && <span className="profile-school">{profile.school}</span>}
           </p>
           {isOwnProfile && (
-            <Link to="/settings" className="btn-ghost btn-sm profile-settings">
-              <Settings size={14} strokeWidth={2.25} />
-              {profile.avatarUrl ? 'Settings' : 'Add a photo'}
-            </Link>
+            <div className="profile-settings">
+              <Link to="/settings" className="btn-ghost btn-sm">
+                <Settings size={14} strokeWidth={2.25} />
+                {profile.avatarUrl ? 'Settings' : 'Add a photo'}
+              </Link>
+              <Link to="/requests" className="btn-ghost btn-sm">
+                <Inbox size={14} strokeWidth={2.25} />
+                Requests
+              </Link>
+            </div>
           )}
         </div>
 
