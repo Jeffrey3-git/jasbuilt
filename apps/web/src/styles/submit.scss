@@ -133,6 +133,44 @@
       }
     }
 
+    .tags-grid .custom {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .tags-grid .other { border-style: dashed; }
+
+    .other-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+
+      small { font-size: 0.8rem; color: $color-text-dim; }
+      .other-stack-error { color: $color-danger; }
+    }
+
+    .other-stack-row {
+      display: flex;
+      gap: 0.6rem;
+
+      input { flex: 1; min-width: 0; }
+    }
+
+    .btn-add-stack {
+      padding: 0 1.1rem;
+      border-radius: $radius-sm;
+      border: 1px solid rgba($color-accent-cyan, 0.35);
+      background: rgba($color-accent-cyan, 0.08);
+      color: $color-accent-cyan;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+
+      &:disabled { opacity: 0.45; cursor: not-allowed; }
+    }
+
     .btn-submit {
       @include btn-brand;
       display: inline-flex;

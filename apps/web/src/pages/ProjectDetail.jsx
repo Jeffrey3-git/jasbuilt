@@ -15,7 +15,7 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { responsiveImage } from '../lib/image';
+import { Screenshot } from '../components/ui/Screenshot';
 import { apiGet, apiSend } from '../lib/api';
 import { timeAgo } from '../lib/time';
 import { ReportButton } from '../components/moderation/ReportButton';
@@ -186,7 +186,12 @@ export const ProjectDetail = () => {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.7, ease, delay: 0.1 }}
       >
-        <img {...responsiveImage(project.imageUrl, [640, 1280], '(max-width: 1080px) 100vw, 1020px')} alt={`${project.title} screenshot`} />
+        <Screenshot
+          url={project.imageUrl}
+          widths={[640, 1280]}
+          sizes="(max-width: 1080px) 100vw, 1020px"
+          alt={`${project.title} screenshot`}
+        />
       </motion.div>
 
       <motion.div

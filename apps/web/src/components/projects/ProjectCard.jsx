@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { MessageCircle, MessageSquareText, CodeXml } from 'lucide-react';
-import { responsiveImage } from '../../lib/image';
+import { Screenshot } from '../ui/Screenshot';
 import { UpvoteButton } from '../ui/UpvoteButton';
 import { webUrl } from '../../lib/links';
 
@@ -49,8 +49,10 @@ export const ProjectCard = ({ project, author = project.author }) => {
       aria-label={`Open ${project.title}`}
     >
       <div className="card-image-wrapper">
-        <img
-          {...responsiveImage(project.imageUrl, [400, 800], '(max-width: 760px) 100vw, 380px')}
+        <Screenshot
+          url={project.imageUrl}
+          widths={[400, 800]}
+          sizes="(max-width: 760px) 100vw, 380px"
           alt={`${project.title} screenshot`}
           loading="lazy"
           onError={(e) => {

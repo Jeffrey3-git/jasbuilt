@@ -324,13 +324,6 @@
     aspect-ratio: 16 / 9;
     background: $color-bg-dark;
     border-bottom: 1px solid rgba(#ffffff, 0.06);
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
   }
 
   .hero-showcase-body {
