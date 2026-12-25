@@ -252,7 +252,7 @@ export const getProjectById = async (req, res, next) => {
         ...viewerUpvote(req.viewerId),
         // Only the viewer's own request, never anyone else's
         ...(req.viewerId && {
-          joinRequests: { where: { userId: req.viewerId }, select: { id: true, role: true, status: true } }
+          joinRequests: { where: { userId: req.viewerId, ...visible }, select: { id: true, role: true, status: true } }
         })
       }
     });
@@ -263,7 +263,7 @@ export const getProjectById = async (req, res, next) => {
 
     if (req.viewerId && project.authorId === req.viewerId) {
       project.pendingRequests = await prisma.joinRequest.count({
-        where: { projectId: id, status: 'PENDING', user: { suspendedAt: null } }
+        where: { projectId: id, status: 'PENDING', user: { suspendedAt: null }, ...visible }
       });
     }
 

@@ -35,7 +35,7 @@ export const createJoinRequest = async (req, res, next) => {
       return res.status(400).json({ message: 'Choose one of the roles this project is looking for.' });
     }
 
-    const pending = await prisma.joinRequest.count({ where: { userId: req.user.id, status: 'PENDING' } });
+    const pending = await prisma.joinRequest.count({ where: { userId: req.user.id, status: 'PENDING', ...visible } });
     if (pending >= MAX_PENDING) {
       return res.status(429).json({ message: `You have ${MAX_PENDING} requests waiting. Withdraw one or wait for a reply.` });
     }
@@ -65,12 +65,12 @@ export const getJoinRequests = async (req, res, next) => {
 
     const [received, sent] = await Promise.all([
       prisma.joinRequest.findMany({
-        where: { project: { authorId: req.user.id }, user: { suspendedAt: null } },
+        where: { project: { authorId: req.user.id }, user: { suspendedAt: null }, ...visible },
         select: { ...fields, project: { select: project }, user: { select: { ...person, email: true } } },
         ...latest
       }),
       prisma.joinRequest.findMany({
-        where: { userId: req.user.id },
+        where: { userId: req.user.id, ...visible },
         select: { ...fields, project: { select: { ...project, author: { select: { ...person, email: true } } } } },
         ...latest
       })
@@ -104,6 +104,7 @@ export const answerJoinRequest = async (req, res, next) => {
     const { count } = await prisma.joinRequest.updateMany({
       where: {
         id: req.params.id,
+        ...visible,
         project: { authorId: req.user.id },
         status: { in: status === 'ACCEPTED' ? ['PENDING', 'DECLINED'] : ['PENDING'] }
       },
@@ -131,10 +132,11 @@ export const answerJoinRequest = async (req, res, next) => {
  */
 export const withdrawJoinRequest = async (req, res, next) => {
   try {
-    const { count } = await prisma.joinRequest.deleteMany({
-      where: { id: req.params.id, userId: req.user.id, status: 'PENDING' }
-    });
-    if (!count) return res.status(404).json({ message: 'Only a request that is still waiting can be withdrawn.' });
+    const mine = { id: req.params.id, userId: req.user.id, status: 'PENDING', ...visible };
+    // A reported message is only hidden, so withdrawing it can't destroy what an admin needs to see
+    const { count: deleted } = await prisma.joinRequest.deleteMany({ where: { ...mine, reports: { none: {} } } });
+    const { count: hidden } = await prisma.joinRequest.updateMany({ where: mine, data: { hiddenAt: new Date() } });
+    if (!deleted && !hidden) return res.status(404).json({ message: 'Only a request that is still waiting can be withdrawn.' });
     res.status(204).end();
   } catch (error) {
     next(error);

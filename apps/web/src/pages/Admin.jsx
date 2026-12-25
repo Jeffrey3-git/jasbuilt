@@ -97,6 +97,7 @@ const KINDS = {
   comment: { api: 'comments', pageOf: (item) => `/projects/${item.projectId}` },
   thread: { api: 'threads', name: 'discussion', pageOf: (item) => `/discussions/${item.id}` },
   reply: { api: 'replies', pageOf: (item) => `/discussions/${item.threadId}` },
+  joinRequest: { api: 'requests', name: 'private message', pageOf: (item) => `/projects/${item.project.id}` },
   opportunity: { api: 'opportunities', hide: { status: 'REJECTED' } },
 };
 const reported = (report) => {
@@ -148,7 +149,7 @@ const ReportsTab = ({ onChange }) => {
                     {plural(reports.length, 'report')}
                   </span>
                 </p>
-                {item.title ? <h2>{item.title}</h2> : <blockquote>{item.content}</blockquote>}
+                {item.title ? <h2>{item.title}</h2> : <blockquote>{item.content ?? item.message}</blockquote>}
                 {item.url && <p className="report-excerpt">{item.organization}, {item.url}</p>}
                 {excerpt && <p className="report-excerpt">{excerpt}</p>}
               </div>
@@ -706,7 +707,7 @@ export const Admin = () => {
       <PageHeader
         command="sudo jasbuilt admin"
         title="Moderation"
-        subtitle="Keep JASBuilt credible. Everything you hide or suspend here can be undone."
+        subtitle="Keep JASBuilt credible. You can restore hidden posts and suspended accounts, but not hidden private messages."
       />
 
       <dl className="admin-stats">

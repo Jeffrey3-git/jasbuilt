@@ -57,6 +57,17 @@ describe('offering to help', () => {
     expect(screen.queryByRole('button', { name: "I'm interested" })).toBeNull();
   });
 
+  it('lets the owner report a message, and says who will read it', async () => {
+    HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
+    start('/requests', 'ama', { 'GET /api/requests': { received: [request], sent: [] }, 'POST /api/reports': {} });
+    fireEvent.click(await screen.findByRole('button', { name: 'Report this message' }));
+    expect(screen.getByText('An admin will be able to read this message.')).toBeInTheDocument();
+    fireEvent.click(document.querySelector('input[value="SPAM"]'));
+    fireEvent.click(screen.getByText('Send report'));
+    expect(await screen.findByText('Report sent')).toBeInTheDocument();
+    expect(calls).toContainEqual(['POST /api/reports', { joinRequestId: 'r1', reason: 'SPAM', details: '' }]);
+  });
+
   it('shows an email only after accepting', async () => {
     start('/requests', 'ama', {
       'GET /api/requests': { received: [request], sent: [] },
@@ -66,7 +77,7 @@ describe('offering to help', () => {
     expect(within(section).queryByText('kofi@example.com')).toBeNull();
     fireEvent.click(within(section).getByRole('button', { name: 'Accept and share emails' }));
     expect(await within(section).findByRole('link', { name: 'kofi@example.com' })).toBeInTheDocument();
-    await waitFor(() => expect(within(section).queryByRole('button')).toBeNull());
+    await waitFor(() => expect(within(section).queryByRole('button', { name: /Accept|Decline/ })).toBeNull());
     expect(calls).toContainEqual(['PATCH /api/requests/r1', { status: 'ACCEPTED' }]);
   });
 });

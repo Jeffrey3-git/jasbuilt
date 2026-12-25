@@ -9,7 +9,8 @@ const mine = (userId) => ({
   actor: { suspendedAt: null },
   NOT: [
     { comment: { is: { OR: [hidden, { project: hidden }] } } },
-    { reply: { is: { OR: [hidden, { thread: hidden }] } } }
+    { reply: { is: { OR: [hidden, { thread: hidden }] } } },
+    { joinRequest: { is: hidden } }
   ]
 });
 

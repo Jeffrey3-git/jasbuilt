@@ -5,17 +5,19 @@ const REASONS = ['SCAM', 'SPAM', 'OFFENSIVE', 'STOLEN', 'OFF_TOPIC', 'OTHER'];
 const MAX_DETAILS = 500;
 
 // What can be reported: the body field naming it, its model, who owns it, and when the public can see it.
+// `private` narrows it to the only person who may see it.
 const TARGETS = {
   projectId: { model: 'project', owner: 'authorId' },
   commentId: { model: 'comment', owner: 'userId' },
   threadId: { model: 'thread', owner: 'authorId' },
   replyId: { model: 'reply', owner: 'userId' },
-  opportunityId: { model: 'opportunity', owner: 'submittedById', open: { status: 'PUBLISHED' } }
+  opportunityId: { model: 'opportunity', owner: 'submittedById', open: { status: 'PUBLISHED' } },
+  joinRequestId: { model: 'joinRequest', owner: 'userId', private: (viewerId) => ({ project: { authorId: viewerId } }) }
 };
 
 /**
  * @route   POST /api/reports
- * @desc    Flag one project, comment, thread, reply or opportunity for an admin to review
+ * @desc    Flag one project, comment, thread, reply, opportunity or request to help for an admin to review
  * @access  Private
  */
 export const createReport = async (req, res, next) => {
@@ -34,9 +36,9 @@ export const createReport = async (req, res, next) => {
       return res.status(400).json({ message: `Keep the details under ${MAX_DETAILS} characters.` });
     }
 
-    const { model, owner, open = visible } = TARGETS[key];
+    const { model, owner, open = visible, private: seenBy } = TARGETS[key];
     const target = await prisma[model].findFirst({
-      where: { id: body[key], ...open },
+      where: { id: body[key], ...open, ...seenBy?.(req.user.id) },
       select: { [owner]: true }
     });
 

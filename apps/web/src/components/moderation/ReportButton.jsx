@@ -8,7 +8,7 @@ import { apiSend } from '../../lib/api';
 import { Dialog } from '../ui/Dialog';
 import { REPORT_REASONS } from './reasons';
 
-const ReportDialog = ({ target, what, onClose }) => {
+const ReportDialog = ({ target, what, note, onClose }) => {
   const { token } = useAuth();
   const toast = useToast();
   const [reason, setReason] = useState('');
@@ -56,6 +56,8 @@ const ReportDialog = ({ target, what, onClose }) => {
         onChange={(e) => setDetails(e.target.value)}
       />
 
+      {note && <p className="dialog-text">{note}</p>}
+
       <div className="report-actions">
         <button type="button" className="btn-ghost" onClick={onClose}>
           Cancel
@@ -68,8 +70,9 @@ const ReportDialog = ({ target, what, onClose }) => {
   );
 };
 
-/** `target` is one of { projectId }, { commentId }, { threadId }, { replyId } or { opportunityId }. Hidden on your own content. */
-export const ReportButton = ({ target, what, ownerUsername }) => {
+/** `target` is one of { projectId }, { commentId }, { threadId }, { replyId }, { opportunityId } or { joinRequestId }.
+ * Hidden on your own content. `note` is shown in the dialog. */
+export const ReportButton = ({ target, what, ownerUsername, note }) => {
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const returnState = useReturnState();
@@ -89,7 +92,7 @@ export const ReportButton = ({ target, what, ownerUsername }) => {
         <Flag size={13} strokeWidth={2.25} />
         Report
       </button>
-      {open && <ReportDialog target={target} what={what} onClose={() => setOpen(false)} />}
+      {open && <ReportDialog target={target} what={what} note={note} onClose={() => setOpen(false)} />}
     </>
   );
 };

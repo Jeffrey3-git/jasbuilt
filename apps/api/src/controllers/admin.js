@@ -42,6 +42,7 @@ export const getReports = async (req, res, next) => {
         comment: { select: { id: true, content: true, projectId: true, user: authorSelect } },
         thread: { select: { id: true, title: true, body: true, author: authorSelect } },
         reply: { select: { id: true, content: true, threadId: true, user: authorSelect } },
+        joinRequest: { select: { id: true, message: true, project: { select: { id: true } }, user: authorSelect } },
         opportunity: {
           select: { id: true, title: true, description: true, organization: true, url: true, submittedBy: authorSelect }
         }
@@ -66,6 +67,7 @@ export const dismissReport = async (req, res, next) => {
         threadId: report.threadId,
         replyId: report.replyId,
         opportunityId: report.opportunityId,
+        joinRequestId: report.joinRequestId,
         status: 'OPEN'
       },
       data: { status: 'DISMISSED', resolvedAt: new Date() }
@@ -76,7 +78,7 @@ export const dismissReport = async (req, res, next) => {
   }
 };
 
-// PATCH /api/admin/{projects,comments,threads,replies}/:id — body: { hidden: boolean }
+// PATCH /api/admin/{projects,comments,threads,replies,requests}/:id — body: { hidden: boolean }
 const setHidden = (model, reportKey) => async (req, res, next) => {
   try {
     const { hidden } = req.body ?? {};
@@ -112,6 +114,7 @@ export const setProjectHidden = setHidden('project', 'projectId');
 export const setCommentHidden = setHidden('comment', 'commentId');
 export const setThreadHidden = setHidden('thread', 'threadId');
 export const setReplyHidden = setHidden('reply', 'replyId');
+export const setJoinRequestHidden = setHidden('joinRequest', 'joinRequestId');
 
 // GET /api/admin/projects?q=
 export const getProjects = async (req, res, next) => {
