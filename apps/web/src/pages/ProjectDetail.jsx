@@ -22,6 +22,7 @@ import { ReportButton } from '../components/moderation/ReportButton';
 import { Avatar } from '../components/ui/Avatar';
 import { UpvoteButton } from '../components/ui/UpvoteButton';
 import { LoadingState, RequestError } from '../components/ui/StatusState';
+import { OwnerActions } from '../components/projects/OwnerActions';
 import { webUrl } from '../lib/links';
 
 const ease = [0.22, 1, 0.36, 1];
@@ -177,6 +178,7 @@ export const ProjectDetail = () => {
           <button type="button" className="btn-ghost btn-icon" onClick={handleCopyLink} aria-label="Copy link">
             {copied ? <Check size={15} strokeWidth={2.5} /> : <LinkIcon size={15} strokeWidth={2.25} />}
           </button>
+          <OwnerActions project={project} />
         </div>
       </motion.header>
 

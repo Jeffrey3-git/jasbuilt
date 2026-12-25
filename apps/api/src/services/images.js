@@ -26,9 +26,22 @@ export const uploadImage = (buffer, options) =>
 
 export const deleteImage = (publicId) => cloudinary.uploader.destroy(publicId, { invalidate: true });
 
+const SCREENSHOTS = 'jasbuilt_project_screenshots';
+
 /** Stores a project screenshot, at most 1280 by 720. */
 export const saveScreenshot = (buffer) =>
   uploadImage(buffer, {
-    folder: 'jasbuilt_project_screenshots',
+    folder: SCREENSHOTS,
     transformation: [{ width: 1280, height: 720, crop: 'limit' }]
   });
+
+/** Removes a screenshot nobody uses any more. A failure only leaves a spare file behind, so it is logged. */
+export const deleteScreenshot = async (url) => {
+  const [, publicId] = url.match(new RegExp(`/upload/v\\d+/(${SCREENSHOTS}/[^/.]+)\\.\\w+$`)) ?? [];
+  if (!publicId) return;
+  try {
+    await deleteImage(publicId);
+  } catch (error) {
+    console.error('Could not delete a screenshot:', error.message);
+  }
+};
