@@ -15,6 +15,7 @@ import { protect } from './middleware/auth.js';
 import { readLimiter, writeLimiter } from './middleware/rateLimit.js';
 import { answerJoinRequest, getJoinRequests, withdrawJoinRequest } from './controllers/joinRequests.js';
 import { getNotifications, getUnreadCount, markNotificationsRead } from './controllers/notifications.js';
+import { setCommentHelpful } from './controllers/comments.js';
 import { createReport } from './controllers/reports.js';
 
 dotenv.config();
@@ -65,6 +66,7 @@ app.post('/api/reports', protect, createReport);
 app.get('/api/requests', protect, getJoinRequests);
 app.patch('/api/requests/:id', protect, answerJoinRequest);
 app.delete('/api/requests/:id', protect, withdrawJoinRequest);
+app.patch('/api/comments/:id/helpful', protect, setCommentHelpful);
 app.get('/api/notifications', protect, getNotifications);
 app.get('/api/notifications/unread', protect, getUnreadCount);
 app.post('/api/notifications/read', protect, markNotificationsRead);

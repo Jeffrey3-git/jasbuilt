@@ -103,6 +103,7 @@ model Comment {
   id        String    @id @default(uuid())
   content   String    @db.Text
   hiddenAt  DateTime? // Set by an admin
+  helpfulAt DateTime? // Set by the project's owner
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
@@ -288,6 +289,7 @@ enum NotificationType {
   REPLY // To my discussion, or to a reply of mine
   REQUEST // Someone offers to help with my project
   REQUEST_ACCEPTED
+  HELPFUL // The owner marked my comment as helpful
 }
 
 /// Exactly one of comment, reply and joinRequest is set, and deleting it removes the notification.
