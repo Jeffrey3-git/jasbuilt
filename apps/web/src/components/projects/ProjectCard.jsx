@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { MessageCircle, MessageSquareText, CodeXml } from 'lucide-react';
+import { MessageCircle, MessageSquareText, CodeXml, Users } from 'lucide-react';
 import { Screenshot } from '../ui/Screenshot';
 import { UpvoteButton } from '../ui/UpvoteButton';
 import { webUrl } from '../../lib/links';
@@ -77,6 +77,16 @@ export const ProjectCard = ({ project, author = project.author }) => {
         </div>
 
         <p className="card-description">{project.description}</p>
+
+        {project.lookingFor?.length > 0 && (
+          <p className="card-looking">
+            <Users size={14} strokeWidth={2.25} aria-hidden="true" />
+            <span>
+              Looking for <strong>{project.lookingFor.slice(0, 2).join(', ')}</strong>
+              {project.lookingFor.length > 2 && ` +${project.lookingFor.length - 2}`}
+            </span>
+          </p>
+        )}
 
         {project.tags?.length > 0 && (
           <div className="card-tags">

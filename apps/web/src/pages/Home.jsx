@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { Rocket, Search, MessageSquareText, ChevronDown } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { GH_SCHOOLS, TECH_TAGS } from '@shared/index';
+import { GH_SCHOOLS, PROJECT_ROLES, TECH_TAGS } from '@shared/index';
 import { apiGet } from '../lib/api';
 import { Hero } from '../components/home/Hero';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -26,6 +26,7 @@ export const Home = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSchool, setSelectedSchool] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
+  const [selectedRole, setSelectedRole] = useState('');
   const [seekingFeedbackOnly, setSeekingFeedbackOnly] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const retry = useCallback(() => setReloadKey((k) => k + 1), []);
@@ -40,6 +41,7 @@ export const Home = () => {
       const queryParams = new URLSearchParams();
       if (selectedSchool) queryParams.append('school', selectedSchool);
       if (selectedTag) queryParams.append('tag', selectedTag);
+      if (selectedRole) queryParams.append('role', selectedRole);
       if (seekingFeedbackOnly) queryParams.append('seekingFeedback', 'true');
 
       try {
@@ -50,7 +52,7 @@ export const Home = () => {
 
         if (result.ok) {
           setProjects(result.data);
-          if (!selectedSchool && !selectedTag && !seekingFeedbackOnly) {
+          if (!selectedSchool && !selectedTag && !selectedRole && !seekingFeedbackOnly) {
             setAllProjects(result.data);
           }
         } else {
@@ -64,7 +66,7 @@ export const Home = () => {
 
     fetchProjects();
     return () => controller.abort();
-  }, [selectedSchool, selectedTag, seekingFeedbackOnly, reloadKey, token]);
+  }, [selectedSchool, selectedTag, selectedRole, seekingFeedbackOnly, reloadKey, token]);
 
   // Client-side instant search
   const filteredProjects = projects.filter((project) => {
@@ -80,11 +82,12 @@ export const Home = () => {
     );
   });
 
-  const hasFilters = Boolean(selectedSchool || selectedTag || seekingFeedbackOnly || searchQuery);
+  const hasFilters = Boolean(selectedSchool || selectedTag || selectedRole || seekingFeedbackOnly || searchQuery);
   const clearFilters = () => {
     setSearchQuery('');
     setSelectedSchool('');
     setSelectedTag('');
+    setSelectedRole('');
     setSeekingFeedbackOnly(false);
   };
 
@@ -98,7 +101,7 @@ export const Home = () => {
         <StatusState
           code="0"
           title="Nothing matches those filters"
-          message="No builds from this campus or stack yet. Try widening the search."
+          message="No builds like that yet. Try widening the search."
         >
           <button type="button" className="btn-ghost" onClick={clearFilters}>
             Clear filters
@@ -138,7 +141,7 @@ export const Home = () => {
         variants={gridVariants}
         initial="hidden"
         animate="show"
-        key={`${selectedSchool}|${selectedTag}|${seekingFeedbackOnly}`}
+        key={`${selectedSchool}|${selectedTag}|${selectedRole}|${seekingFeedbackOnly}`}
       >
         {filteredProjects.map((project) => (
           <ProjectCard key={project.id} project={project} />
@@ -209,6 +212,23 @@ export const Home = () => {
               {TECH_TAGS.map((tag) => (
                 <option key={tag} value={tag}>
                   {tag}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} aria-hidden="true" />
+          </div>
+
+          <div className="filter-select">
+            <select
+              aria-label="Filter by who projects are looking for"
+              value={selectedRole}
+              onChange={(e) => setSelectedRole(e.target.value)}
+            >
+              <option value="">Any role</option>
+              <option value="any">Looking for anyone</option>
+              {PROJECT_ROLES.map((role) => (
+                <option key={role} value={role}>
+                  {role} wanted
                 </option>
               ))}
             </select>

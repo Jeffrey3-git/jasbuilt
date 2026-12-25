@@ -5,7 +5,7 @@ import App from '../src/App';
 
 const project = {
   id: 'p1', title: 'My app', description: 'It works.', githubUrl: 'https://github.com/a/b', liveUrl: null, feedbackRequest: null,
-  imageUrl: 'https://example.com/a.png', tags: ['React', 'Flutter'], author: { username: 'ama', school: 'UG' }, comments: [],
+  imageUrl: 'https://example.com/a.png', tags: ['React', 'Flutter'], lookingFor: ['Tester'], lookingNote: 'Try the login page', author: { username: 'ama', school: 'UG' }, comments: [],
 };
 
 let calls;
@@ -37,12 +37,15 @@ describe('changing your own project', () => {
     const title = await screen.findByDisplayValue('My app');
     expect(screen.getByRole('button', { name: 'Remove Flutter' })).toBeInTheDocument();
     fireEvent.change(title, { target: { value: 'Better name' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mentor' }));
     fireEvent.submit(container.querySelector('form'));
 
     await waitFor(() => expect(sent('PATCH /api/projects/p1')).toBeDefined());
     const form = sent('PATCH /api/projects/p1')[1];
     expect(form.get('title')).toBe('Better name');
     expect(form.get('techStack')).toBe('["React","Flutter"]');
+    expect(form.get('lookingFor')).toBe('["Tester","Mentor"]');
+    expect(form.get('lookingNote')).toBe('Try the login page');
     expect(form.has('image')).toBe(false);
     expect(await screen.findByRole('link', { name: 'Edit' })).toBeInTheDocument();
   });
@@ -62,6 +65,7 @@ describe('changing your own project', () => {
     expect(await screen.findByText("This isn't your project")).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'View the project' }));
     expect(await screen.findByRole('heading', { name: 'My app' })).toBeInTheDocument();
+    expect(screen.getByText('Try the login page')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Delete project' })).toBeNull();
   });
