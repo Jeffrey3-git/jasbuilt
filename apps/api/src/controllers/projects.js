@@ -13,7 +13,13 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '');
 const readTags = (value) => {
   try {
     const tags = JSON.parse(value);
-    return Array.isArray(tags) ? [...new Set(tags.map(text).filter(Boolean))] : [];
+    if (!Array.isArray(tags)) return [];
+    // "Flutter" and "flutter" are one technology; the first spelling stays
+    const byName = new Map();
+    for (const tag of tags.map(text).filter(Boolean)) {
+      if (!byName.has(tag.toLowerCase())) byName.set(tag.toLowerCase(), tag);
+    }
+    return [...byName.values()];
   } catch {
     return [];
   }

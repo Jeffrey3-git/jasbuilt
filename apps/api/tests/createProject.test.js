@@ -39,7 +39,13 @@ describe('shipping a project', () => {
     });
   });
 
+  it('accepts technologies outside the list, without repeats', async () => {
+    const res = await ship({ techStack: '["React","Flutter"," flutter ","C++"]' });
+    expect(res.body.project.tags).toEqual(['React', 'Flutter', 'C++']);
+  });
+
   it.each([
+    ['a very long technology', { techStack: JSON.stringify(['a'.repeat(31)]) }],
     ['a repository link that runs code', { githubUrl: 'javascript:alert(1)' }],
     ['a demo link that runs code', { liveUrl: 'JavaScript:alert(1)' }],
     ['a data link', { liveUrl: 'data:text/html,hi' }],

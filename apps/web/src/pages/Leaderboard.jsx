@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { ArrowBigUp, MessageCircle, Crown, Rocket } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { responsiveImage } from '../lib/image';
+import { Screenshot } from '../components/ui/Screenshot';
 import { apiGet } from '../lib/api';
 import { PageHeader } from '../components/layout/PageHeader';
 import { SkeletonRows } from '../components/ui/Skeleton';
@@ -33,7 +33,7 @@ const PodiumCard = ({ project, rank, delay }) => {
         {rank === 1 && <Crown size={16} strokeWidth={2.25} />}#{rank}
       </span>
       <div className="podium-thumb">
-        <img {...responsiveImage(project.imageUrl, [400, 800], '(max-width: 720px) 100vw, 340px')} alt="" />
+        <Screenshot url={project.imageUrl} widths={[400, 800]} sizes="(max-width: 720px) 100vw, 340px" alt="" />
       </div>
       <h3>{project.title}</h3>
       <p className="podium-author">
@@ -128,7 +128,7 @@ export function Leaderboard() {
               >
                 <span className="rank-number">{String(index + 4).padStart(2, '0')}</span>
 
-                <img {...responsiveImage(project.imageUrl, [80, 160], '76px')} alt="" className="row-thumb" loading="lazy" />
+                <Screenshot url={project.imageUrl} widths={[80, 160]} sizes="76px" alt="" className="row-thumb" loading="lazy" />
 
                 <div className="project-details-col">
                   <h3>

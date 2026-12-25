@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { SignInLink } from '../ui/SignInLink';
 import { ArrowRight, ArrowDown, ArrowBigUp, MessageSquareText } from 'lucide-react';
 import { useCountUp } from '../../hooks/useCountUp';
-import { responsiveImage } from '../../lib/image';
+import { Screenshot } from '../ui/Screenshot';
 import { TechBackdrop } from '../ui/TechBackdrop';
 
 const Stat = ({ value, label, loaded }) => {
@@ -44,7 +44,7 @@ const ShowcaseCard = ({ project, index }) => (
     aria-hidden="true"
   >
     <div className="hero-showcase-img">
-      <img {...responsiveImage(project.imageUrl, [320, 640], '320px')} alt="" />
+      <Screenshot url={project.imageUrl} widths={[320, 640]} sizes="320px" alt="" />
     </div>
     <div className="hero-showcase-body">
       <div>

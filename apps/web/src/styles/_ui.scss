@@ -297,6 +297,21 @@
   }
 }
 
+// Shows the whole screenshot; the blurred copy behind it fills any gap
+.screenshot {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: $color-bg-dark center / cover no-repeat;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
 .skeleton-card {
   border-radius: 18px;
   overflow: hidden;
