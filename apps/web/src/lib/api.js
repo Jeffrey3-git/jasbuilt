@@ -1,5 +1,8 @@
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
+/** Shown when a request gets no answer: they may be offline, or the server may be starting up. */
+export const NO_ANSWER = "We couldn't connect. Check your internet connection, give it a moment and try again.";
+
 /**
  * GET helper (pass `token` so the API can mark what you've upvoted) that separates the ways a request can fail, so pages can show
  * the right message instead of "not found" for everything.
@@ -17,7 +20,7 @@ export async function apiGet(path, { signal, token } = {}) {
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    return { ok: false, kind: 'network', status: 0, message: 'Could not reach the server.' };
+    return { ok: false, kind: 'network', status: 0, message: NO_ANSWER };
   }
 
   let data = null;
@@ -33,7 +36,7 @@ export async function apiGet(path, { signal, token } = {}) {
     ok: false,
     kind: response.status === 404 ? 'not-found' : 'server',
     status: response.status,
-    message: data?.message || `Request failed (${response.status}).`,
+    message: data?.message || 'Something went wrong. Please try again.',
   };
 }
 
@@ -57,7 +60,7 @@ export async function apiSend(method, path, { token, body } = {}) {
       body: isForm || !body ? body : JSON.stringify(body),
     });
   } catch {
-    throw new Error('Could not reach the server.');
+    throw new Error(NO_ANSWER);
   }
 
   const data = await response.json().catch(() => null);

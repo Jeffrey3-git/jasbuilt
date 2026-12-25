@@ -31,7 +31,7 @@ export const LoadingState = ({ label = 'loading' }) => {
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          The server is waking up. On the free tier this can take up to 30 seconds.
+          This is taking longer than usual. Hang on, it should be ready in a moment.
         </motion.p>
       )}
     </div>
@@ -86,8 +86,8 @@ export const RequestError = ({ error, notFoundTitle, notFoundMessage, onRetry, c
       <StatusState
         code="ERR"
         tone="danger"
-        title="Can't reach the server"
-        message="Check your connection. If the API was asleep it may still be starting up, so give it a moment and retry."
+        title="We couldn't connect"
+        message="This may take a little while. Give it a moment, check your internet connection and try again."
         onRetry={onRetry}
       >
         {children}
