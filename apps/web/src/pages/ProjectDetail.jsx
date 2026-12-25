@@ -24,6 +24,7 @@ import { Markdown } from '../components/ui/Markdown';
 import { ReplyForm } from '../components/ui/ReplyForm';
 import { UpvoteButton } from '../components/ui/UpvoteButton';
 import { LoadingState, RequestError } from '../components/ui/StatusState';
+import { JoinButton } from '../components/projects/JoinButton';
 import { OwnerActions } from '../components/projects/OwnerActions';
 import { webUrl } from '../lib/links';
 
@@ -213,6 +214,9 @@ export const ProjectDetail = () => {
                   ))}
                 </ul>
                 {project.lookingNote && <p>{project.lookingNote}</p>}
+                <div className="join-action">
+                  <JoinButton key={project.id} project={project} />
+                </div>
               </div>
             </div>
           )}

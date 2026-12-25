@@ -9,6 +9,7 @@ import {
   getLeaderboard // 🆕 Imported the leaderboard controller helper
 } from '../controllers/projects.js';
 import { createComment } from '../controllers/comments.js'; // 🆕 Import the new comment helper
+import { createJoinRequest } from '../controllers/joinRequests.js';
 import { protect, optionalAuth } from '../middleware/auth.js';
 import { readNewScreenshot, readScreenshot } from '../middleware/upload.js';
 
@@ -27,6 +28,7 @@ router.post('/', protect, readScreenshot, createProject);
 router.patch('/:id', protect, readNewScreenshot, updateProject);
 router.delete('/:id', protect, deleteProject);
 router.post('/:id/upvote', protect, toggleUpvote); 
+router.post('/:id/requests', protect, createJoinRequest);
 router.post('/:id/comments', protect, createComment); // 🆕 New comment submission route channel
 
 export default router;

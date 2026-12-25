@@ -19,6 +19,7 @@ const loadPages = {
   leaderboard: () => import('./pages/Leaderboard'),
   project: () => import('./pages/ProjectDetail'),
   editProject: () => import('./pages/EditProject'),
+  requests: () => import('./pages/Requests'),
   settings: () => import('./pages/Settings'),
   discussions: () => import('./pages/Discussions'),
   discussion: () => import('./pages/Discussion'),
@@ -33,6 +34,7 @@ const Profile = lazy(() => loadPages.profile().then((m) => ({ default: m.Profile
 const Leaderboard = lazy(() => loadPages.leaderboard().then((m) => ({ default: m.Leaderboard })));
 const ProjectDetail = lazy(() => loadPages.project().then((m) => ({ default: m.ProjectDetail })));
 const EditProject = lazy(() => loadPages.editProject().then((m) => ({ default: m.EditProject })));
+const Requests = lazy(() => loadPages.requests().then((m) => ({ default: m.Requests })));
 const Settings = lazy(() => loadPages.settings().then((m) => ({ default: m.Settings })));
 const Discussions = lazy(() => loadPages.discussions().then((m) => ({ default: m.Discussions })));
 const Discussion = lazy(() => loadPages.discussion().then((m) => ({ default: m.Discussion })));
@@ -114,6 +116,14 @@ const AnimatedRoutes = () => {
               element={
                 <ProtectedRoute>
                   <Settings />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/requests"
+              element={
+                <ProtectedRoute>
+                  <Requests />
                 </ProtectedRoute>
               }
             />
