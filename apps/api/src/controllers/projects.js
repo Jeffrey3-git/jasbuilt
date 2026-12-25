@@ -1,6 +1,47 @@
 import { prisma } from '../prisma/client.js';
 import { viewerUpvote } from '../prisma/viewerUpvote.js';
+import { cleanUrl } from '../services/links.js';
+import { saveScreenshot } from '../services/images.js';
 import { isHiddenFrom, publicCounts, visible } from '../prisma/visibility.js';
+
+const LIMITS = { title: 100, description: 3000, feedbackRequest: 1000 };
+const NAMES = { title: 'project name', description: 'description', feedbackRequest: 'question for reviewers' };
+const MAX_TAGS = 16;
+
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+
+const readTags = (value) => {
+  try {
+    const tags = JSON.parse(value);
+    return Array.isArray(tags) ? [...new Set(tags.map(text).filter(Boolean))] : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Checks a submission. Returns { data } or { message } saying what to fix. */
+const readProject = (body = {}) => {
+  const data = {
+    title: text(body.title),
+    description: text(body.description),
+    feedbackRequest: text(body.feedbackRequest) || null,
+    githubUrl: cleanUrl(text(body.githubUrl)),
+    liveUrl: text(body.liveUrl) ? cleanUrl(text(body.liveUrl)) : null,
+    tags: readTags(body.techStack) // The form's name for the schema's 'tags'
+  };
+
+  if (!data.title || !data.description) return { message: 'Add a project name and a description.' };
+  for (const [field, max] of Object.entries(LIMITS)) {
+    if (data[field]?.length > max) return { message: `The ${NAMES[field]} can be up to ${max} characters.` };
+  }
+  if (!data.githubUrl || (text(body.liveUrl) && !data.liveUrl)) {
+    return { message: 'Links must be full addresses that start with https://' };
+  }
+  if (!data.tags.length || data.tags.length > MAX_TAGS || data.tags.some((tag) => tag.length > 30)) {
+    return { message: `Pick between 1 and ${MAX_TAGS} technologies.` };
+  }
+  return { data };
+};
 
 /**
  * @route   POST /api/projects
@@ -9,32 +50,13 @@ import { isHiddenFrom, publicCounts, visible } from '../prisma/visibility.js';
  */
 export const createProject = async (req, res, next) => {
   try {
-    // 1. Structural Check: Ensure a file was actually uploaded
-    if (!req.file) {
-      return res.status(400).json({ message: 'A project screenshot image upload is required.' });
-    }
+    const { data, message } = readProject(req.body);
+    if (message) return res.status(400).json({ message });
 
-    // 'techStack' is the name the frontend FormData appends under; maps to the schema's 'tags' field
-    const { title, description, githubUrl, liveUrl, techStack, feedbackRequest } = req.body;
+    const imageUrl = await saveScreenshot(req.file.buffer);
 
-    if (!title || !description || !githubUrl || !techStack) {
-      return res.status(400).json({ message: 'Missing core descriptive text fields.' });
-    }
-
-    const parsedTags = typeof techStack === 'string' ? JSON.parse(techStack) : techStack;
-
-    // 2. Database Insertion with Live Cloudinary CDN URL
     const newProject = await prisma.project.create({
-      data: {
-        title,
-        description,
-        imageUrl: req.file.path, // The highly optimized secure CDN link from Cloudinary
-        githubUrl,
-        liveUrl,
-        tags: parsedTags, // Maps perfectly to Prisma schema's 'tags' property string array
-        feedbackRequest: feedbackRequest?.trim() ? feedbackRequest.trim() : null,
-        authorId: req.user.id
-      },
+      data: { ...data, imageUrl, authorId: req.user.id },
       include: {
         author: {
           select: { username: true, name: true, school: true, avatarUrl: true }
@@ -47,6 +69,10 @@ export const createProject = async (req, res, next) => {
       project: newProject
     });
   } catch (error) {
+    // Cloudinary answers 400 when the file isn't really an image it can read.
+    if (error.http_code === 400) {
+      return res.status(400).json({ message: "That file couldn't be read as an image. Try another one." });
+    }
     next(error);
   }
 };
@@ -58,7 +84,9 @@ export const createProject = async (req, res, next) => {
  */
 export const getAllProjects = async (req, res, next) => {
   try {
-    const { tag, school, seekingFeedback } = req.query;
+    const { seekingFeedback } = req.query;
+    const tag = text(req.query.tag);
+    const school = text(req.query.school);
 
     // Dynamic Filter Build Engine (Tech Industry Pattern)
     const whereClause = { ...visible };

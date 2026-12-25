@@ -145,8 +145,19 @@ export const Auth = ({ isRegisterMode = false }) => {
               required 
               value={isRegister ? formData.username : formData.email} 
               onChange={handleInputChange} 
-              placeholder={isRegister ? 'jas' : 'kofi@ug.edu.gh or kofi_dev'} 
+              placeholder={isRegister ? 'jas' : 'kofi@ug.edu.gh or kofi_dev'}
+              autoComplete="username"
+              {...(isRegister && {
+                minLength: 3,
+                maxLength: 20,
+                pattern: '[A-Za-z0-9][A-Za-z0-9._\\-]{1,18}[A-Za-z0-9]',
+                title: 'One word of letters and numbers. You can use . _ and - inside it.',
+                'aria-describedby': 'username-rules',
+              })}
             />
+            {isRegister && (
+              <small id="username-rules">One word, 3 to 20 letters and numbers. You can use . _ and - inside it.</small>
+            )}
           </div>
 
           {isRegister && (
@@ -158,7 +169,18 @@ export const Auth = ({ isRegisterMode = false }) => {
 
           <div className="form-group">
             <label htmlFor="password">Password</label>
-            <input type="password" id="password" name="password" required value={formData.password} onChange={handleInputChange} placeholder="••••••••" />
+            <input
+              type="password"
+              id="password"
+              name="password"
+              required
+              value={formData.password}
+              onChange={handleInputChange}
+              placeholder="••••••••"
+              autoComplete={isRegister ? 'new-password' : 'current-password'}
+              {...(isRegister && { minLength: 8, 'aria-describedby': 'password-rules' })}
+            />
+            {isRegister && <small id="password-rules">At least 8 characters. A few random words work well.</small>}
           </div>
 
           <button type="submit" disabled={submitting} className="btn-primary">

@@ -1,17 +1,19 @@
 import { prisma } from '../prisma/client.js';
 import { visible } from '../prisma/visibility.js';
 
+const MAX_COMMENT = 2000;
+
 /**
  * @route   POST /api/projects/:id/comments
  * @desc    Submit feedback on a student project using the 'content' schema mapping
  */
 export const createComment = async (req, res, next) => {
   try {
-    const { content } = req.body;
+    const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
     const { id: projectId } = req.params;
 
-    if (!content || content.trim() === '') {
-      return res.status(400).json({ error: 'Comment content is required' });
+    if (!content || content.length > MAX_COMMENT) {
+      return res.status(400).json({ message: `Write a comment of up to ${MAX_COMMENT} characters.` });
     }
 
     const project = await prisma.project.findFirst({ where: { id: projectId, ...visible }, select: { id: true } });

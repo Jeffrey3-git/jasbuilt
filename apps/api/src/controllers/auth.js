@@ -1,6 +1,10 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { prisma } from "../prisma/client.js";
+import { findAccount, isTaken, readSignUp } from "../services/accounts.js";
+
+// Compared against when there is no such account, so both cases take the same time
+const NO_ACCOUNT_HASH = bcrypt.hashSync("no such account", 12);
 
 const signToken = (userId) =>
   jwt.sign({ id: userId }, process.env.JWT_SECRET, {
@@ -10,23 +14,17 @@ const signToken = (userId) =>
 // POST /api/auth/register
 export const register = async (req, res, next) => {
   try {
-    const { name, username, email, password, school } = req.body;
+    const { data, message } = readSignUp(req.body);
+    if (message) return res.status(400).json({ message });
 
-    if (!name || !username || !email || !password || !school) {
-      return res.status(400).json({ error: "All fields are required" });
-    }
-
-    const existing = await prisma.user.findFirst({
-      where: { OR: [{ email }, { username }] },
-    });
-    if (existing) {
+    if (await isTaken(data)) {
       return res.status(409).json({ error: "Email or username already taken" });
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
+    const password = await bcrypt.hash(data.password, 12);
 
     const user = await prisma.user.create({
-      data: { name, username, email, password: passwordHash, school },
+      data: { ...data, password },
     });
 
     const token = signToken(user.id);
@@ -44,6 +42,7 @@ export const register = async (req, res, next) => {
       },
     });
   } catch (err) {
+    if (err.code === "P2002") return res.status(409).json({ error: "Email or username already taken" });
     next(err);
   }
 };
@@ -51,24 +50,16 @@ export const register = async (req, res, next) => {
 // POST /api/auth/login
 export const login = async (req, res, next) => {
   try {
-    const { emailOrUsername, password } = req.body;
+    const { emailOrUsername, password } = req.body ?? {};
 
-    if (!emailOrUsername || !password) {
+    // Only plain text: an object here would reach the database as a query
+    if (![emailOrUsername, password].every((value) => typeof value === "string" && value)) {
       return res.status(400).json({ error: "All fields are required" });
     }
 
-    const user = await prisma.user.findFirst({
-      where: {
-        OR: [{ email: emailOrUsername }, { username: emailOrUsername }],
-      },
-    });
-
-    if (!user) {
-      return res.status(401).json({ error: "Invalid credentials" });
-    }
-
-    const valid = await bcrypt.compare(password, user.password);
-    if (!valid) {
+    const user = await findAccount(emailOrUsername);
+    const valid = await bcrypt.compare(password, user?.password ?? NO_ACCOUNT_HASH);
+    if (!user || !valid) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 

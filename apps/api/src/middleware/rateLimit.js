@@ -30,6 +30,12 @@ const message = { message: 'Too many requests. Wait a few minutes and try again.
 export const readLimiter = limiter({ limit: 1000, message, skip: (req) => !isRead(req) || req.method === 'OPTIONS' });
 export const writeLimiter = limiter({ limit: 200, message, skip: isRead });
 
+// Room for a class signing up together, not for a script making hundreds of accounts.
+export const signUpLimiter = limiter({
+  limit: 40,
+  message: { message: 'Too many new accounts from here. Wait 15 minutes and try again.' }
+});
+
 /** Slows down password guessing: only failed attempts count, per account and address. */
 export const loginLimiter = limiter({
   limit: 10,

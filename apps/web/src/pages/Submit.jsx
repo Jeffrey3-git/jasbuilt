@@ -46,6 +46,7 @@ export const Submit = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!imageFile) return setError('Please upload a project screenshot.');
+    if (imageFile.size > 5 * 1024 * 1024) return setError('Choose a screenshot smaller than 5 MB.');
     if (selectedTags.length === 0) return setError('Please select at least one tech tag.');
 
     setSubmitting(true);
@@ -108,12 +109,12 @@ export const Submit = () => {
 
         <div className="form-group">
           <label>Project name</label>
-          <input type="text" name="title" required value={formData.title} onChange={handleInputChange} placeholder="e.g., JASBOT" />
+          <input type="text" name="title" required maxLength={100} value={formData.title} onChange={handleInputChange} placeholder="e.g., JASBOT" />
         </div>
 
         <div className="form-group">
           <label>Description</label>
-          <textarea name="description" required value={formData.description} onChange={handleInputChange} placeholder="What does your app do? Who is it for? What did you learn?" rows="4" />
+          <textarea name="description" required maxLength={3000} value={formData.description} onChange={handleInputChange} placeholder="What does your app do? Who is it for? What did you learn?" rows="4" />
         </div>
 
         <div className="form-row">
@@ -128,8 +129,8 @@ export const Submit = () => {
         </div>
 
         <div className="form-group">
-          <label>Screenshot <span className="optional">16:9 works best</span></label>
-          <input type="file" accept="image/*" required onChange={handleFileChange} className="file-input" />
+          <label>Screenshot <span className="optional">JPG, PNG or WebP, up to 5 MB</span></label>
+          <input type="file" accept="image/jpeg,image/png,image/webp" required onChange={handleFileChange} className="file-input" />
         </div>
 
         <div className="form-group">
@@ -147,6 +148,7 @@ export const Submit = () => {
           <label>What should reviewers look at? <span className="optional">optional</span></label>
           <textarea
             name="feedbackRequest"
+            maxLength={1000}
             value={formData.feedbackRequest}
             onChange={handleInputChange}
             placeholder="e.g. Is my auth flow secure? Does the onboarding feel confusing? Tell reviewers exactly what to look at."

@@ -22,6 +22,7 @@ import { ReportButton } from '../components/moderation/ReportButton';
 import { Avatar } from '../components/ui/Avatar';
 import { UpvoteButton } from '../components/ui/UpvoteButton';
 import { LoadingState, RequestError } from '../components/ui/StatusState';
+import { webUrl } from '../lib/links';
 
 const ease = [0.22, 1, 0.36, 1];
 
@@ -161,13 +162,13 @@ export const ProjectDetail = () => {
         </div>
 
         <div className="detail-actions">
-          {project.liveUrl && (
+          {webUrl(project.liveUrl) && (
             <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="btn-brand">
               <ExternalLink size={15} strokeWidth={2.25} />
               Live demo
             </a>
           )}
-          {project.githubUrl && (
+          {webUrl(project.githubUrl) && (
             <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost">
               <CodeXml size={15} strokeWidth={2.25} />
               Source
