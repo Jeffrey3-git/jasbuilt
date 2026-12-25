@@ -22,7 +22,7 @@ export const Discussions = () => {
   // Topic and sort live in the URL, so a filtered list can be shared.
   const [params, setParams] = useSearchParams();
   const tag = params.get('topic') || '';
-  const sort = params.get('sort') === 'active' ? 'active' : 'newest';
+  const sort = ['active', 'top'].includes(params.get('sort')) ? params.get('sort') : 'newest';
   const setParam = (key, value) =>
     setParams(
       (current) => {
@@ -159,10 +159,11 @@ export const Discussions = () => {
           <select
             aria-label="Sort discussions"
             value={sort}
-            onChange={(e) => setParam('sort', e.target.value === 'active' ? 'active' : '')}
+            onChange={(e) => setParam('sort', e.target.value === 'newest' ? '' : e.target.value)}
           >
             <option value="newest">Newest</option>
             <option value="active">Latest activity</option>
+            <option value="top">Most upvoted</option>
           </select>
           <ChevronDown size={15} aria-hidden="true" />
         </div>

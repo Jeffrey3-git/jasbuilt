@@ -147,10 +147,14 @@ model Reply {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   threadId String
   thread   Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  parentId String? // The reply this one answers, if any
+  parent   Reply?   @relation("answers", fields: [parentId], references: [id], onDelete: SetNull)
+  answers  Reply[]  @relation("answers")
   reports  Report[]
   notifications Notification[]
 
   @@index([threadId, createdAt])
+  @@index([parentId])
 }
 
 model ThreadUpvote {
@@ -281,7 +285,7 @@ model JoinRequest {
 
 enum NotificationType {
   COMMENT // On my project
-  REPLY // To my discussion
+  REPLY // To my discussion, or to a reply of mine
   REQUEST // Someone offers to help with my project
   REQUEST_ACCEPTED
 }

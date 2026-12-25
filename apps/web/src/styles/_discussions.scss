@@ -151,6 +151,55 @@
     background: rgba($color-accent-cyan, 0.1);
     color: $color-accent-cyan;
   }
+
+  .comment-meta { flex-wrap: wrap; row-gap: 0; }
+
+  // Answers sit under what they answer, joined by a line.
+  .reply-children {
+    list-style: none;
+    margin-left: 17px;
+    padding-left: 1.4rem;
+    border-left: 1px solid rgba(#ffffff, 0.09);
+
+    @media (max-width: 640px) {
+      margin-left: 8px;
+      padding-left: 0.8rem;
+    }
+  }
+
+  .reply-node .comment-item::before { content: none; }
+
+  .reply-removed {
+    padding: 0.35rem 0 1.5rem;
+    color: $color-text-dim;
+    font-size: 0.88rem;
+    font-style: italic;
+  }
+
+  .reply-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+    padding: 0.3rem 0.5rem 0.3rem 0;
+    border: 0;
+    background: none;
+    color: $color-text-dim;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s ease;
+
+    &:hover { color: $color-accent-cyan; }
+  }
+
+  // The form for answering a reply is already beside an avatar.
+  .comment-body .reply-form {
+    margin: 0.6rem 0 0;
+
+    > .comment-avatar { display: none; }
+  }
 }
 
 .reply-form {

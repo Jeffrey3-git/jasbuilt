@@ -48,6 +48,20 @@ describe('notifications', () => {
     expect((await list(other)).map((item) => item.type)).toEqual(['REQUEST_ACCEPTED']);
   });
 
+  it('tells the person being answered, and nobody twice', async () => {
+    const { user: third } = await createTestUser({ email: 'third@example.com' });
+    const answer = (user, parentId) =>
+      as(user, 'post', `/api/discussions/${thread.id}/replies`, { content: 'Yes', parentId });
+    const { id: fromOther } = (await reply(other)).body;
+    const { id: fromOwner } = (await answer(owner, fromOther)).body;
+    expect((await list(other)).map((item) => item.toMyReply)).toEqual([true]);
+
+    await answer(third, fromOther);
+    expect(await unread(other)).toBe(2);
+    await answer(third, fromOwner);
+    expect((await list(owner)).map((item) => item.toMyReply)).toEqual([true, false, false]);
+  });
+
   it('stays quiet about your own actions and a declined offer', async () => {
     await comment(owner);
     await reply(owner);
