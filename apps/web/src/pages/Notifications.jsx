@@ -18,6 +18,7 @@ const KINDS = {
     title: thread.title,
     to: `/discussions/${thread.id}`,
   }),
+  HELPFUL: ({ project }) => ({ text: 'found your feedback helpful on', title: project.title, to: `/projects/${project.id}` }),
   REQUEST: ({ project, role }) => ({ text: `offered to help as ${role} on`, title: project.title, to: '/requests' }),
   REQUEST_ACCEPTED: ({ project }) => ({ text: 'accepted your offer to help with', title: project.title, to: '/requests' }),
 };
@@ -37,7 +38,7 @@ export const Notifications = () => {
     apiGet('/api/notifications', { token, signal: controller.signal })
       .then((result) => {
         if (!result.ok) return setError(result);
-        setItems(result.data);
+        setItems(result.data.filter((item) => KINDS[item.type]));
         if (!result.data.some((item) => item.isNew)) return undefined;
         // They stay highlighted until the next visit
         return apiSend('POST', '/api/notifications/read', { token, body: { upTo: result.data[0].createdAt } }).then(

@@ -103,6 +103,6 @@ describe('shipping a project', () => {
     const comment = (content) =>
       request(app).post(`/api/projects/${project.id}/comments`).set('Authorization', auth).send({ content });
     expect((await comment(' Nice ')).body.content).toBe('Nice');
-    for (const bad of [{ a: 1 }, ' ', 'a'.repeat(2001)]) expect((await comment(bad)).status).toBe(400);
+    for (const bad of [{ a: 1 }, ' ', 'a'.repeat(4001)]) expect((await comment(bad)).status).toBe(400);
   });
 });

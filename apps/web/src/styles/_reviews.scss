@@ -1,0 +1,78 @@
+@import 'tokens';
+
+// Guided reviews and "helpful" marks on a project's comments.
+
+.review-modes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  border: 1px solid rgba(#ffffff, 0.08);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: $color-text-muted;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s ease, background 0.2s ease;
+
+    &:hover { color: $color-text-main; }
+
+    &[aria-pressed='true'] {
+      background: rgba($color-accent-cyan, 0.12);
+      color: $color-accent-cyan;
+    }
+  }
+}
+
+// Outranks the right-aligned column of .reply-form
+.reply-form.review-form > div { align-items: stretch; }
+
+.review-prompt label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.review-send {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  small { color: $color-text-dim; font-size: 0.82rem; }
+}
+
+.helpful-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  color: $color-text-dim;
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  &.is-helpful { color: $color-accent-green; }
+}
+
+button.helpful-mark {
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 0.2s ease;
+
+  &:hover { color: $color-accent-green; }
+}

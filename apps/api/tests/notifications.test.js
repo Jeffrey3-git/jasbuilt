@@ -62,6 +62,30 @@ describe('notifications', () => {
     expect((await list(owner)).map((item) => item.toMyReply)).toEqual([true, false, false]);
   });
 
+  it('lets only the owner mark feedback as helpful, and tells its writer once', async () => {
+    const { id } = (await comment(other)).body;
+    const { id: own } = (await comment(owner)).body;
+    const mark = (user, helpful, commentId = id) => as(user, 'patch', `/api/comments/${commentId}/helpful`, { helpful });
+
+    expect((await mark(null, true)).status).toBe(401);
+    expect((await mark(other, true)).status).toBe(403);
+    expect((await mark(owner, 'yes')).status).toBe(400);
+    expect((await mark(owner, true, own)).status).toBe(400);
+    expect((await mark(owner, true, 'missing')).status).toBe(404);
+    expect(await list(other)).toEqual([]);
+
+    expect((await mark(owner, true)).body).toEqual({ helpful: true });
+    await mark(owner, true);
+    expect((await list(other)).map((item) => [item.type, item.project.id])).toEqual([['HELPFUL', project.id]]);
+    const { comments } = (await as(null, 'get', `/api/projects/${project.id}`)).body;
+    expect(comments.map((c) => Boolean(c.helpfulAt))).toEqual([false, true]);
+
+    await mark(owner, false);
+    expect(await list(other)).toEqual([]);
+    await prisma.comment.update({ where: { id }, data: { hiddenAt: new Date() } });
+    expect((await mark(owner, true)).status).toBe(404);
+  });
+
   it('stays quiet about your own actions and a declined offer', async () => {
     await comment(owner);
     await reply(owner);

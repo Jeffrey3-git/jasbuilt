@@ -21,11 +21,12 @@ import { timeAgo } from '../lib/time';
 import { ReportButton } from '../components/moderation/ReportButton';
 import { Avatar } from '../components/ui/Avatar';
 import { Markdown } from '../components/ui/Markdown';
-import { ReplyForm } from '../components/ui/ReplyForm';
 import { UpvoteButton } from '../components/ui/UpvoteButton';
 import { LoadingState, RequestError } from '../components/ui/StatusState';
+import { HelpfulMark } from '../components/projects/HelpfulMark';
 import { JoinButton } from '../components/projects/JoinButton';
 import { OwnerActions } from '../components/projects/OwnerActions';
+import { CommentForm, ReviewForm } from '../components/projects/ReviewForm';
 import { webUrl } from '../lib/links';
 
 const ease = [0.22, 1, 0.36, 1];
@@ -111,6 +112,7 @@ export const ProjectDetail = () => {
   }
 
   const comments = project.comments || [];
+  const isOwner = Boolean(user) && user.username === project.author?.username;
 
   return (
     <div className="page-container project-detail">
@@ -228,13 +230,11 @@ export const ProjectDetail = () => {
             </div>
 
             {token ? (
-              <ReplyForm
-                onSend={sendComment}
-                label="Write a comment"
-                placeholder="Drop a review, a bug report, or a kind word…"
-                button="Comment"
-                sent="Comment posted."
-              />
+              isOwner ? (
+                <CommentForm onSend={sendComment} />
+              ) : (
+                <ReviewForm key={project.id} onSend={sendComment} startGuided={Boolean(project.feedbackRequest)} />
+              )
             ) : (
               <p className="login-prompt">
                 <SignInLink>Sign in</SignInLink> to join the thread.
@@ -267,6 +267,7 @@ export const ProjectDetail = () => {
                           />
                         </p>
                         <Markdown className="comment-text">{comment.content}</Markdown>
+                        <HelpfulMark comment={comment} ownerUsername={project.author?.username} />
                       </div>
                     </motion.li>
                   ))}

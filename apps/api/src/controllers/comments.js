@@ -2,7 +2,7 @@ import { prisma } from '../prisma/client.js';
 import { visible } from '../prisma/visibility.js';
 import { notify } from '../services/notify.js';
 
-const MAX_COMMENT = 2000;
+const MAX_COMMENT = 4000; // Room for a guided review, which arrives as one comment
 
 /**
  * @route   POST /api/projects/:id/comments
@@ -35,5 +35,41 @@ export const createComment = async (req, res, next) => {
     res.status(201).json(comment);
   } catch (error) { 
     next(error); 
+  }
+};
+
+/**
+ * @route   PATCH /api/comments/:id/helpful
+ * @desc    Mark a comment on your project as helpful, or take that back
+ * @access  Private (project owner only)
+ */
+export const setCommentHelpful = async (req, res, next) => {
+  try {
+    const { helpful } = req.body ?? {};
+    if (typeof helpful !== 'boolean') return res.status(400).json({ message: 'Say whether it was helpful.' });
+
+    const { id } = req.params;
+    const comment = await prisma.comment.findFirst({
+      where: { id, ...visible, project: visible },
+      select: { userId: true, project: { select: { authorId: true } } }
+    });
+    if (!comment) return res.status(404).json({ message: 'That comment was removed.' });
+    if (comment.project.authorId !== req.user.id) {
+      return res.status(403).json({ message: 'Only the builder can mark comments as helpful.' });
+    }
+    if (comment.userId === req.user.id) {
+      return res.status(400).json({ message: "You can't mark your own comment as helpful." });
+    }
+
+    // Only a real change counts, so a double click doesn't notify twice
+    const { count } = await prisma.comment.updateMany({
+      where: { id, helpfulAt: helpful ? null : { not: null } },
+      data: { helpfulAt: helpful ? new Date() : null }
+    });
+    if (count && helpful) await notify('HELPFUL', { to: comment.userId, from: req.user.id, commentId: id });
+    if (count && !helpful) await prisma.notification.deleteMany({ where: { type: 'HELPFUL', commentId: id } });
+    res.status(200).json({ helpful });
+  } catch (error) {
+    next(error);
   }
 };
