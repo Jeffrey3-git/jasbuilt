@@ -1,12 +1,16 @@
 import { prisma } from '../prisma/client.js';
 import { viewerUpvote } from '../prisma/viewerUpvote.js';
 import { cleanUrl } from '../services/links.js';
-import { saveScreenshot } from '../services/images.js';
+import { deleteScreenshot, saveScreenshot } from '../services/images.js';
 import { isHiddenFrom, publicCounts, visible } from '../prisma/visibility.js';
 
 const LIMITS = { title: 100, description: 3000, feedbackRequest: 1000 };
 const NAMES = { title: 'project name', description: 'description', feedbackRequest: 'question for reviewers' };
 const MAX_TAGS = 16;
+
+// Cloudinary answers 400 when the file isn't really an image it can read.
+const isUnreadableImage = (error) => error.http_code === 400;
+const UNREADABLE = "That file couldn't be read as an image. Try another one.";
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
@@ -75,10 +79,59 @@ export const createProject = async (req, res, next) => {
       project: newProject
     });
   } catch (error) {
-    // Cloudinary answers 400 when the file isn't really an image it can read.
-    if (error.http_code === 400) {
-      return res.status(400).json({ message: "That file couldn't be read as an image. Try another one." });
-    }
+    if (isUnreadableImage(error)) return res.status(400).json({ message: UNREADABLE });
+    next(error);
+  }
+};
+
+/** The signed-in person's own project, or null after answering the request. */
+const findOwnProject = async (req, res) => {
+  const project = await prisma.project.findUnique({ where: { id: req.params.id } });
+  if (project?.authorId === req.user.id) return project;
+
+  if (!project || project.hiddenAt) res.status(404).json({ message: 'Project not found.' });
+  else res.status(403).json({ message: 'You can only change your own projects.' });
+  return null;
+};
+
+/**
+ * @route   PATCH /api/projects/:id
+ * @desc    Edit a project; the screenshot stays unless a new one is sent
+ * @access  Private (author only)
+ */
+export const updateProject = async (req, res, next) => {
+  try {
+    const project = await findOwnProject(req, res);
+    if (!project) return;
+
+    const { data, message } = readProject(req.body);
+    if (message) return res.status(400).json({ message });
+
+    if (req.file) data.imageUrl = await saveScreenshot(req.file.buffer);
+    const updated = await prisma.project.update({ where: { id: project.id }, data });
+    if (req.file) await deleteScreenshot(project.imageUrl);
+
+    res.status(200).json({ project: updated });
+  } catch (error) {
+    if (isUnreadableImage(error)) return res.status(400).json({ message: UNREADABLE });
+    next(error);
+  }
+};
+
+/**
+ * @route   DELETE /api/projects/:id
+ * @desc    Delete a project with its upvotes, comments and screenshot
+ * @access  Private (author only)
+ */
+export const deleteProject = async (req, res, next) => {
+  try {
+    const project = await findOwnProject(req, res);
+    if (!project) return;
+
+    await prisma.project.delete({ where: { id: project.id } });
+    await deleteScreenshot(project.imageUrl);
+    res.status(204).end();
+  } catch (error) {
     next(error);
   }
 };
