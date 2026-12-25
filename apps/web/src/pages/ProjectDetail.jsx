@@ -11,6 +11,7 @@ import {
   ExternalLink,
   MessageCircle,
   SendHorizontal,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
@@ -214,6 +215,21 @@ export const ProjectDetail = () => {
               <div>
                 <strong>The builder wants feedback on</strong>
                 <p>{project.feedbackRequest}</p>
+              </div>
+            </div>
+          )}
+
+          {project.lookingFor?.length > 0 && (
+            <div className="feedback-request-callout">
+              <Users size={18} strokeWidth={2.25} />
+              <div>
+                <strong>The builder is looking for</strong>
+                <ul className="looking-roles">
+                  {project.lookingFor.map((role) => (
+                    <li key={role}>{role}</li>
+                  ))}
+                </ul>
+                {project.lookingNote && <p>{project.lookingNote}</p>}
               </div>
             </div>
           )}

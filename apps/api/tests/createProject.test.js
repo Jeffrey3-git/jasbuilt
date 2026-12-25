@@ -44,7 +44,23 @@ describe('shipping a project', () => {
     expect(res.body.project.tags).toEqual(['React', 'Flutter', 'C++']);
   });
 
+  it('saves who it is looking for and filters by it', async () => {
+    const res = await ship({ lookingFor: '["Tester","Backend developer"]', lookingNote: ' For the login page ' });
+    expect(res.body.project).toMatchObject({ lookingFor: ['Tester', 'Backend developer'], lookingNote: 'For the login page' });
+    // A note means nothing without a role
+    const plain = await ship({ title: 'Solo', lookingNote: 'Ignored' });
+    expect(plain.body.project).toMatchObject({ lookingFor: [], lookingNote: null });
+
+    const titles = async (query) => (await request(app).get('/api/projects').query(query)).body.map((p) => p.title);
+    expect(await titles({ role: 'Tester' })).toEqual(['My app']);
+    expect(await titles({ role: 'any' })).toEqual(['My app']);
+    expect(await titles({ role: 'Mentor' })).toEqual([]);
+    expect(await titles({})).toHaveLength(2);
+  });
+
   it.each([
+    ['a role that is not on the list', { lookingFor: '["Hacker"]' }],
+    ['a very long note', { lookingFor: '["Tester"]', lookingNote: 'a'.repeat(301) }],
     ['a very long technology', { techStack: JSON.stringify(['a'.repeat(31)]) }],
     ['a repository link that runs code', { githubUrl: 'javascript:alert(1)' }],
     ['a demo link that runs code', { liveUrl: 'JavaScript:alert(1)' }],

@@ -7,7 +7,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { Screenshot } from '../ui/Screenshot';
 import { addTags, MAX_TAGS } from '../../lib/tags';
-import { TECH_TAGS } from '@shared/index';
+import { PROJECT_ROLES, TECH_TAGS } from '@shared/index';
 
 /** Ships a new project, or edits `project` when it is given. */
 export const ProjectForm = ({ project }) => {
@@ -22,8 +22,10 @@ export const ProjectForm = ({ project }) => {
     githubUrl: project?.githubUrl ?? '',
     liveUrl: project?.liveUrl ?? '',
     feedbackRequest: project?.feedbackRequest ?? '',
+    lookingNote: project?.lookingNote ?? '',
   });
   const [selectedTags, setSelectedTags] = useState(project?.tags ?? []);
+  const [lookingFor, setLookingFor] = useState(project?.lookingFor ?? []);
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherText, setOtherText] = useState('');
   const [tagError, setTagError] = useState('');
@@ -47,6 +49,9 @@ export const ProjectForm = ({ project }) => {
     setSelectedTags(tags);
     setOtherText('');
   };
+
+  const handleRoleToggle = (role) =>
+    setLookingFor(lookingFor.includes(role) ? lookingFor.filter(r => r !== role) : [...lookingFor, role]);
 
   const handleTagToggle = (tag) => {
     setTagError('');
@@ -77,6 +82,8 @@ export const ProjectForm = ({ project }) => {
     if (imageFile) submissionPayload.append('image', imageFile);
     submissionPayload.append('techStack', JSON.stringify(tags));
     submissionPayload.append('feedbackRequest', formData.feedbackRequest);
+    submissionPayload.append('lookingFor', JSON.stringify(lookingFor));
+    submissionPayload.append('lookingNote', formData.lookingNote);
 
     try {
       const { project: saved } = await apiSend(
@@ -207,6 +214,28 @@ export const ProjectForm = ({ project }) => {
             placeholder="e.g. Is my auth flow secure? Does the onboarding feel confusing? Tell reviewers exactly what to look at."
             rows="3"
           />
+        </div>
+
+        <div className="form-group" role="group" aria-labelledby="looking-for-label">
+          <span className="form-label" id="looking-for-label">Looking for <span className="optional">optional</span></span>
+          <div className="tags-grid">
+            {PROJECT_ROLES.map(role => (
+              <button type="button" key={role} className={`tag-chip ${lookingFor.includes(role) ? 'active' : ''}`} aria-pressed={lookingFor.includes(role)} onClick={() => handleRoleToggle(role)}>
+                {role}
+              </button>
+            ))}
+          </div>
+          {lookingFor.length > 0 && (
+            <textarea
+              name="lookingNote"
+              aria-label="What they would help with"
+              maxLength={300}
+              value={formData.lookingNote}
+              onChange={handleInputChange}
+              placeholder="What would they help with? Don't put your phone number here, because everyone can see it."
+              rows="2"
+            />
+          )}
         </div>
 
         <button type="submit" disabled={submitting} className="btn-submit">

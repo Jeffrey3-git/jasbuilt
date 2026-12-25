@@ -66,6 +66,8 @@ model Project {
   tags            String[] // e.g., ["React", "Node", "AI"]
   hiddenAt        DateTime? // Set by an admin; removed from every public view
   feedbackRequest String?   @db.Text // What the author specifically wants reviewed, e.g. "Is my auth flow secure?"
+  lookingFor      String[]  @default([]) // Roles the author needs, e.g. ["Tester"]
+  lookingNote     String?   @db.Text
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

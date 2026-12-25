@@ -23,6 +23,12 @@ export const OPPORTUNITY_TYPES = [
   { id: 'EVENT', label: 'Event' }
 ];
 
+// Who a project can ask for; the API keeps the same list
+export const PROJECT_ROLES = [
+  'Tester', 'Frontend developer', 'Backend developer', 'Mobile developer',
+  'UI/UX designer', 'Data & AI developer', 'Technical writer', 'Mentor'
+];
+
 // Fits a job, an internship or a hackathon theme alike
 export const ANY_FIELD = 'Any field';
 export const OPPORTUNITY_FIELDS = [

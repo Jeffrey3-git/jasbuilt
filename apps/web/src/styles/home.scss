@@ -302,6 +302,19 @@
     overflow: hidden;
   }
 
+  .card-looking {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+    font-size: 0.83rem;
+    line-height: 1.45;
+    color: $color-text-muted;
+
+    svg { flex-shrink: 0; margin-top: 0.15rem; color: $color-accent-cyan; }
+    strong { font-weight: 600; color: $color-text-main; }
+  }
+
   .card-tags {
     display: flex;
     flex-wrap: wrap;
@@ -645,6 +658,24 @@
     font-size: 1.02rem;
     margin-bottom: 2rem;
     white-space: pre-line;
+  }
+
+  .looking-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.5rem 0;
+    list-style: none;
+
+    li {
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid rgba($color-accent-cyan, 0.3);
+      background: rgba($color-accent-cyan, 0.08);
+      color: $color-text-main;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
   }
 
   .feedback-request-callout {

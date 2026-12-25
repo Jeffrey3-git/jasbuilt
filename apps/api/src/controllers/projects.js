@@ -4,9 +4,16 @@ import { cleanUrl } from '../services/links.js';
 import { deleteScreenshot, saveScreenshot } from '../services/images.js';
 import { isHiddenFrom, publicCounts, visible } from '../prisma/visibility.js';
 
-const LIMITS = { title: 100, description: 3000, feedbackRequest: 1000 };
-const NAMES = { title: 'project name', description: 'description', feedbackRequest: 'question for reviewers' };
+const LIMITS = { title: 100, description: 3000, feedbackRequest: 1000, lookingNote: 300 };
+const NAMES = { title: 'project name', description: 'description', feedbackRequest: 'question for reviewers', lookingNote: 'note about who you need' };
 const MAX_TAGS = 16;
+
+// Keep in step with PROJECT_ROLES in packages/shared
+const ROLES = [
+  'Tester', 'Frontend developer', 'Backend developer', 'Mobile developer',
+  'UI/UX designer', 'Data & AI developer', 'Technical writer', 'Mentor'
+];
+const ANY_ROLE = 'any';
 
 // Cloudinary answers 400 when the file isn't really an image it can read.
 const isUnreadableImage = (error) => error.http_code === 400;
@@ -14,7 +21,7 @@ const UNREADABLE = "That file couldn't be read as an image. Try another one.";
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
-const readTags = (value) => {
+const readList = (value) => {
   try {
     const tags = JSON.parse(value);
     if (!Array.isArray(tags)) return [];
@@ -37,8 +44,10 @@ const readProject = (body = {}) => {
     feedbackRequest: text(body.feedbackRequest) || null,
     githubUrl: cleanUrl(text(body.githubUrl)),
     liveUrl: text(body.liveUrl) ? cleanUrl(text(body.liveUrl)) : null,
-    tags: readTags(body.techStack) // The form's name for the schema's 'tags'
+    tags: readList(body.techStack), // The form's name for the schema's 'tags'
+    lookingFor: readList(body.lookingFor)
   };
+  data.lookingNote = (data.lookingFor.length && text(body.lookingNote)) || null; // Means nothing without a role
 
   if (!data.title || !data.description) return { message: 'Add a project name and a description.' };
   for (const [field, max] of Object.entries(LIMITS)) {
@@ -50,6 +59,7 @@ const readProject = (body = {}) => {
   if (!data.tags.length || data.tags.length > MAX_TAGS || data.tags.some((tag) => tag.length > 30)) {
     return { message: `Pick between 1 and ${MAX_TAGS} technologies.` };
   }
+  if (data.lookingFor.some((role) => !ROLES.includes(role))) return { message: 'Choose who you need from the list.' };
   return { data };
 };
 
@@ -146,6 +156,7 @@ export const getAllProjects = async (req, res, next) => {
     const { seekingFeedback } = req.query;
     const tag = text(req.query.tag);
     const school = text(req.query.school);
+    const role = text(req.query.role);
 
     // Dynamic Filter Build Engine (Tech Industry Pattern)
     const whereClause = { ...visible };
@@ -155,6 +166,9 @@ export const getAllProjects = async (req, res, next) => {
     }
     if (school) {
       whereClause.author = { school: school.toUpperCase() };
+    }
+    if (role) {
+      whereClause.lookingFor = role === ANY_ROLE ? { isEmpty: false } : { has: role };
     }
     if (seekingFeedback === 'true') {
       whereClause.feedbackRequest = { not: null };
