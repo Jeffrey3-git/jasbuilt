@@ -1,5 +1,6 @@
 import { prisma } from '../prisma/client.js';
 import { visible } from '../prisma/visibility.js';
+import { notify } from '../services/notify.js';
 
 const MAX_COMMENT = 2000;
 
@@ -16,7 +17,7 @@ export const createComment = async (req, res, next) => {
       return res.status(400).json({ message: `Write a comment of up to ${MAX_COMMENT} characters.` });
     }
 
-    const project = await prisma.project.findFirst({ where: { id: projectId, ...visible }, select: { id: true } });
+    const project = await prisma.project.findFirst({ where: { id: projectId, ...visible }, select: { authorId: true } });
     if (!project) return res.status(404).json({ message: 'Project not found.' });
 
     const comment = await prisma.comment.create({
@@ -30,6 +31,7 @@ export const createComment = async (req, res, next) => {
       }
     });
 
+    await notify('COMMENT', { to: project.authorId, from: req.user.id, commentId: comment.id });
     res.status(201).json(comment);
   } catch (error) { 
     next(error); 

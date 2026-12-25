@@ -1,4 +1,5 @@
 import { prisma } from '../prisma/client.js';
+import { notify } from '../services/notify.js';
 import { viewerUpvote } from '../prisma/viewerUpvote.js';
 import { isHiddenFrom, threadCounts, visible } from '../prisma/visibility.js';
 
@@ -109,7 +110,7 @@ export const createThread = async (req, res, next) => {
   }
 };
 
-const findVisibleThread = (id) => prisma.thread.findFirst({ where: { id, ...visible }, select: { id: true } });
+const findVisibleThread = (id) => prisma.thread.findFirst({ where: { id, ...visible }, select: { authorId: true } });
 
 /**
  * @route   POST /api/discussions/:id/replies
@@ -122,7 +123,8 @@ export const createReply = async (req, res, next) => {
     if (!content || content.length > MAX_REPLY) {
       return res.status(400).json({ message: `Write a reply of up to ${MAX_REPLY} characters.` });
     }
-    if (!(await findVisibleThread(threadId))) return res.status(404).json({ message: 'Discussion not found.' });
+    const thread = await findVisibleThread(threadId);
+    if (!thread) return res.status(404).json({ message: 'Discussion not found.' });
 
     const [reply] = await prisma.$transaction([
       prisma.reply.create({
@@ -131,6 +133,7 @@ export const createReply = async (req, res, next) => {
       }),
       prisma.thread.update({ where: { id: threadId }, data: { lastActivityAt: new Date() } })
     ]);
+    await notify('REPLY', { to: thread.authorId, from: req.user.id, replyId: reply.id });
     res.status(201).json(reply);
   } catch (error) {
     next(error);

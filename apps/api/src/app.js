@@ -14,6 +14,7 @@ import adminRoutes from './routes/admin.js';
 import { protect } from './middleware/auth.js';
 import { readLimiter, writeLimiter } from './middleware/rateLimit.js';
 import { answerJoinRequest, getJoinRequests, withdrawJoinRequest } from './controllers/joinRequests.js';
+import { getNotifications, getUnreadCount, markNotificationsRead } from './controllers/notifications.js';
 import { createReport } from './controllers/reports.js';
 
 dotenv.config();
@@ -64,6 +65,9 @@ app.post('/api/reports', protect, createReport);
 app.get('/api/requests', protect, getJoinRequests);
 app.patch('/api/requests/:id', protect, answerJoinRequest);
 app.delete('/api/requests/:id', protect, withdrawJoinRequest);
+app.get('/api/notifications', protect, getNotifications);
+app.get('/api/notifications/unread', protect, getUnreadCount);
+app.post('/api/notifications/read', protect, markNotificationsRead);
 app.use('/api/admin', adminRoutes);
 
 // Error handler. Only messages meant for visitors go out (`expose` is set on bad

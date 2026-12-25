@@ -52,6 +52,8 @@ model User {
   replies       Reply[]
   threadUpvotes ThreadUpvote[]
   joinRequests  JoinRequest[]
+  notifications Notification[] @relation("recipient")
+  caused        Notification[] @relation("actor")
 
   @@index([username]) // Fast lookups for profile pages (/profile/jas)
   opportunities Opportunity[]
@@ -110,6 +112,7 @@ model Comment {
   projectId String
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   reports   Report[]
+  notifications Notification[]
 }
 
 // A discussion topic. Replies are flat: they answer the thread, not each other.
@@ -145,6 +148,7 @@ model Reply {
   threadId String
   thread   Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
   reports  Report[]
+  notifications Notification[]
 
   @@index([threadId, createdAt])
 }
@@ -269,7 +273,37 @@ model JoinRequest {
   user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   projectId String
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  notifications Notification[]
 
   @@unique([userId, projectId]) // One per person, so a declined request can't be sent again
   @@index([projectId, status])
+}
+
+enum NotificationType {
+  COMMENT // On my project
+  REPLY // To my discussion
+  REQUEST // Someone offers to help with my project
+  REQUEST_ACCEPTED
+}
+
+/// Exactly one of comment, reply and joinRequest is set, and deleting it removes the notification.
+model Notification {
+  id        String           @id @default(uuid())
+  type      NotificationType
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  userId  String
+  user    User   @relation("recipient", fields: [userId], references: [id], onDelete: Cascade)
+  actorId String
+  actor   User   @relation("actor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  commentId     String?
+  comment       Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  replyId       String?
+  reply         Reply?       @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  joinRequestId String?
+  joinRequest   JoinRequest? @relation(fields: [joinRequestId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
 }

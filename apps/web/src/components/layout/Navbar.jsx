@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { SignInLink } from '../ui/SignInLink';
 import { motion, useScroll, useSpring } from 'motion/react';
-import { Trophy, Menu, X, LayoutGrid, LogOut, Briefcase, MessagesSquare, Newspaper, Plus, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Bell, Trophy, Menu, X, LayoutGrid, LogOut, Briefcase, MessagesSquare, Newspaper, Plus, ShieldCheck, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useNotifications } from '../../hooks/useNotifications';
 import { useToast } from '../../hooks/useToast';
 import { Avatar } from '../ui/Avatar';
 
@@ -27,6 +28,7 @@ const NavItem = ({ to, icon: Icon, children, onClick, end }) => (
 
 export const Navbar = () => {
   const { isAuthenticated, user, logoutSession } = useAuth();
+  const { unread } = useNotifications();
   const toast = useToast();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -82,6 +84,14 @@ export const Navbar = () => {
           {user?.role === 'ADMIN' && (
             <NavItem to="/admin" icon={ShieldCheck} onClick={closeMenu}>Admin</NavItem>
           )}
+
+          {/* Phones have no room for this in the bar itself */}
+          {isAuthenticated && menuOpen && (
+            <button type="button" className="nav-link nav-menu-signout" onClick={handleSignOut}>
+              <LogOut size={16} strokeWidth={2.25} />
+              Sign out
+            </button>
+          )}
         </div>
 
         <div className="nav-actions">
@@ -91,6 +101,16 @@ export const Navbar = () => {
                 <Plus size={15} strokeWidth={2.5} />
                 Ship
               </Link>
+              <NavLink
+                to="/notifications"
+                className="nav-bell"
+                onClick={closeMenu}
+                aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
+                title="Notifications"
+              >
+                <Bell size={16} strokeWidth={2.25} />
+                {unread > 0 && <span className="nav-bell-count" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}
+              </NavLink>
               <button type="button" onClick={handleSignOut} className="btn-logout" aria-label="Sign out" title="Sign out">
                 <LogOut size={16} strokeWidth={2.25} />
               </button>
