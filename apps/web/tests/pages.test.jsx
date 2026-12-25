@@ -58,7 +58,7 @@ describe('pages', () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
     render(<App />);
 
-    expect(await screen.findByText("Can't reach the server")).toBeInTheDocument();
+    expect(await screen.findByText("We couldn't connect")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
   });
 

@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { errorText } from '../lib/api';
+import { errorText, NO_ANSWER } from '../lib/api';
 import { TechBackdrop } from '../components/ui/TechBackdrop';
 import { GH_SCHOOLS } from '@shared/index';
 import { AUTHOR } from '../config/author';
@@ -66,7 +66,7 @@ export const Auth = ({ isRegisterMode = false }) => {
       );
       navigate(state?.from ?? '/', { replace: true }); // Back to where they were
     } catch (err) {
-      setError(err.message === 'Failed to fetch' ? 'Could not reach the server. It may be waking up, so try again in a few seconds.' : err.message);
+      setError(err.message === 'Failed to fetch' ? NO_ANSWER : err.message);
     } finally {
       setSubmitting(false);
     }

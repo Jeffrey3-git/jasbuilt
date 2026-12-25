@@ -71,7 +71,7 @@ export function Profile() {
           <StatusState
             code="404"
             title="Your session is out of date"
-            message={`You're signed in as @${username}, but this server has no account with that name. Sign out and sign in again (or create the account) to fix it.`}
+            message={`You're signed in as @${username}, but we can't find that account any more. Sign out, then sign in again or create a new account.`}
           >
             <button type="button" className="btn-brand" onClick={signOutStale}>
               <LogOut size={15} strokeWidth={2.25} />

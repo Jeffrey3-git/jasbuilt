@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Plus, Rocket, X } from 'lucide-react';
-import { errorText } from '../lib/api';
+import { errorText, NO_ANSWER } from '../lib/api';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -94,7 +94,7 @@ export const Submit = () => {
       toast.success(`"${formData.title}" is live on the feed.`, { title: 'Shipped 🚀' });
       setTimeout(() => navigate(data?.project?.id ? `/projects/${data.project.id}` : '/'), 900);
     } catch (err) {
-      setError(err.message === 'Failed to fetch' ? 'Could not reach the server. Try again in a few seconds.' : err.message);
+      setError(err.message === 'Failed to fetch' ? NO_ANSWER : err.message);
       setSubmitting(false);
     }
   };
