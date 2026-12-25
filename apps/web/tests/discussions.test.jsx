@@ -83,7 +83,7 @@ describe('discussions', () => {
     fireEvent.change(box, { target: { value: 'Thanks!' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
 
-    const added = await screen.findByText('Thanks!', { selector: '.comment-text' });
+    const added = await screen.findByText('Thanks!', { selector: '.comment-text p' });
     expect(screen.getByText('Read the docs').compareDocumentPosition(added)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await waitFor(() => expect(box).toHaveValue(''));
   });

@@ -39,6 +39,12 @@ describe('shipping a project', () => {
     });
   });
 
+  it('counts a line break as one character', async () => {
+    const res = await ship({ description: 'a\r\n'.repeat(1499) + 'ab' });
+    expect(res.status).toBe(201);
+    expect(res.body.project.description).toHaveLength(3000);
+  });
+
   it('accepts technologies outside the list, without repeats', async () => {
     const res = await ship({ techStack: '["React","Flutter"," flutter ","C++"]' });
     expect(res.body.project.tags).toEqual(['React', 'Flutter', 'C++']);

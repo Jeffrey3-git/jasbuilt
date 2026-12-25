@@ -19,7 +19,8 @@ const ANY_ROLE = 'any';
 const isUnreadableImage = (error) => error.http_code === 400;
 const UNREADABLE = "That file couldn't be read as an image. Try another one.";
 
-const text = (value) => (typeof value === 'string' ? value.trim() : '');
+// Forms with files send line breaks as \r\n, which would count twice towards a limit
+const text = (value) => (typeof value === 'string' ? value.replaceAll('\r\n', '\n').trim() : '');
 
 const readList = (value) => {
   try {

@@ -5,6 +5,7 @@ import { Check, Plus, Rocket, X } from 'lucide-react';
 import { apiSend } from '../../lib/api';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
+import { MarkdownField } from '../ui/MarkdownField';
 import { Screenshot } from '../ui/Screenshot';
 import { addTags, MAX_TAGS } from '../../lib/tags';
 import { PROJECT_ROLES, TECH_TAGS } from '@shared/index';
@@ -137,8 +138,16 @@ export const ProjectForm = ({ project }) => {
         </div>
 
         <div className="form-group">
-          <label>Description</label>
-          <textarea name="description" required maxLength={3000} value={formData.description} onChange={handleInputChange} placeholder="What does your app do? Who is it for? What did you learn?" rows="4" />
+          <label htmlFor="project-description">Description</label>
+          <MarkdownField
+            id="project-description"
+            required
+            rows="6"
+            maxLength={3000}
+            value={formData.description}
+            onChange={(description) => setFormData((current) => ({ ...current, description }))}
+            placeholder="What does your app do? Who is it for? What did you learn?"
+          />
         </div>
 
         <div className="form-row">
