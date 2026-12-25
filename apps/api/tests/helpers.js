@@ -17,6 +17,8 @@ export async function createTestUser(overrides = {}) {
       email: overrides.email || `test_${Date.now()}_${Math.random().toString(36).slice(2, 7)}@example.com`,
       password: await bcrypt.hash(password, 4),
       school: overrides.school || 'UG',
+      // Old enough that first-day limits don't apply
+      createdAt: overrides.createdAt || new Date(Date.now() - 48 * 60 * 60 * 1000),
     },
   });
   return { user, rawPassword: password };

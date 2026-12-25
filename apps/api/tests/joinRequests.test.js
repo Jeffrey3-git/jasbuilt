@@ -71,6 +71,37 @@ describe('offering to help with a project', () => {
     expect((await answer(owner, id, 'ACCEPTED')).status).toBe(200);
   });
 
+  it('lets only the owner report a message, and an admin hide it', async () => {
+    const { id } = (await offer(helper)).body;
+    const { user: admin } = await createTestUser();
+    await prisma.user.update({ where: { id: admin.id }, data: { role: 'ADMIN' } });
+    const report = (user) => as(user, 'post', '/api/reports', { joinRequestId: id, reason: 'SPAM' });
+    const open = async () => (await as(admin, 'get', '/api/admin/reports')).body;
+
+    expect((await report(stranger)).status).toBe(404);
+    expect((await report(helper)).status).toBe(404);
+    expect((await report(owner)).status).toBe(201);
+    expect(await open()).toMatchObject([{ joinRequest: { id, message: 'I can help.', user: { username: helper.username } } }]);
+    expect(JSON.stringify(await open())).not.toContain('@example.com');
+
+    expect((await as(owner, 'patch', `/api/admin/requests/${id}`, { hidden: true })).status).toBe(403);
+    expect((await as(admin, 'patch', `/api/admin/requests/${id}`, { hidden: true })).status).toBe(200);
+    expect(await open()).toEqual([]);
+    expect([(await list(owner)).received, (await list(helper)).sent]).toEqual([[], []]);
+    expect((await as(owner, 'get', '/api/notifications')).body).toEqual([]);
+    expect((await answer(owner, id, 'ACCEPTED')).status).toBe(404);
+    expect((await offer(helper)).status).toBe(409);
+  });
+
+  it('keeps a reported message for the admin when its sender withdraws it', async () => {
+    const { id } = (await offer(helper)).body;
+    await as(owner, 'post', '/api/reports', { joinRequestId: id, reason: 'OFFENSIVE' });
+    expect((await as(helper, 'delete', `/api/requests/${id}`)).status).toBe(204);
+    expect((await list(owner)).received).toEqual([]);
+    expect(await prisma.report.count({ where: { joinRequestId: id, status: 'OPEN' } })).toBe(1);
+    expect((await as(helper, 'delete', `/api/requests/${id}`)).status).toBe(404);
+  });
+
   it('lets only the sender withdraw, and only while it is waiting', async () => {
     const { id } = (await offer(helper)).body;
     expect((await as(owner, 'delete', `/api/requests/${id}`)).status).toBe(404);

@@ -193,6 +193,8 @@ model Report {
 
   opportunityId String?
   opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  joinRequestId String?
+  joinRequest   JoinRequest? @relation(fields: [joinRequestId], references: [id], onDelete: Cascade)
 
   // One report per person per item
   @@unique([reporterId, projectId])
@@ -200,6 +202,7 @@ model Report {
   @@unique([reporterId, threadId])
   @@unique([reporterId, replyId])
   @@unique([reporterId, opportunityId])
+  @@unique([reporterId, joinRequestId])
   @@index([status, createdAt])
 }
 
@@ -271,6 +274,7 @@ model JoinRequest {
   role      String // One of the project's lookingFor roles when it was sent
   message   String            @db.Text
   status    JoinRequestStatus @default(PENDING)
+  hiddenAt  DateTime? // Set by an admin, or when its sender withdraws a reported one
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 
@@ -279,6 +283,7 @@ model JoinRequest {
   projectId String
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   notifications Notification[]
+  reports       Report[]
 
   @@unique([userId, projectId]) // One per person, so a declined request can't be sent again
   @@index([projectId, status])

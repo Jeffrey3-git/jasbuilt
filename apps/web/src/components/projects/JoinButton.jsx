@@ -63,7 +63,7 @@ const JoinDialog = ({ project, onClose, onSent }) => {
         onChange={(e) => setMessage(e.target.value)}
       />
       <p className="dialog-text">
-        Only the builder sees this. If they accept, you'll see each other's <strong>email address</strong>.
+        Only the builder sees this, unless they report it to an admin. If they accept, you'll see each other's <strong>email address</strong>.
       </p>
 
       <div className="report-actions">

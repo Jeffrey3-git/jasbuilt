@@ -6,6 +6,7 @@ import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { apiGet, apiSend } from '../lib/api';
 import { timeAgo } from '../lib/time';
+import { ReportButton } from '../components/moderation/ReportButton';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Avatar } from '../components/ui/Avatar';
 import { LoadingState, RequestError } from '../components/ui/StatusState';
@@ -133,6 +134,12 @@ export const Requests = () => {
                     )}
                   </>
                 )}
+                <ReportButton
+                  target={{ joinRequestId: request.id }}
+                  what="message"
+                  ownerUsername={request.user.username}
+                  note="An admin will be able to read this message."
+                />
               </RequestRow>
             )}
           </Section>
