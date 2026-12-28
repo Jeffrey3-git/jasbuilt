@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowUpRight, Building2, CalendarDays, ChevronDown, Clock, MapPin, Plus, Search } from 'lucide-react';
+import { ArrowUpRight, Building2, CalendarDays, ChevronDown, Clock, MapPin, Plus, Search, Users } from 'lucide-react';
 import { LOCATIONS, OPPORTUNITY_FIELDS, OPPORTUNITY_TYPES } from '@shared/index';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
@@ -69,6 +69,12 @@ const OpportunityCard = ({ item }) => {
           {event ? 'Register' : 'Apply'} <ArrowUpRight size={15} strokeWidth={2.5} />
         </a>
         <span>on {new URL(item.url).hostname}</span>
+        {item.type === 'HACKATHON' && (
+          <Link to={`/opportunities/${item.id}/team`} className="btn-ghost btn-sm" aria-label={`Find teammates for ${item.title}`}>
+            <Users size={14} strokeWidth={2.25} />
+            Find teammates{item.lookingForTeam > 0 && ` (${item.lookingForTeam})`}
+          </Link>
+        )}
         <ReportButton target={{ opportunityId: item.id }} what="opportunity" />
       </div>
     </motion.li>

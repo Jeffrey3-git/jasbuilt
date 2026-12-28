@@ -70,7 +70,8 @@ const ReportDialog = ({ target, what, note, onClose }) => {
   );
 };
 
-/** `target` is one of { projectId }, { commentId }, { threadId }, { replyId }, { opportunityId } or { joinRequestId }.
+/** `target` is one of { projectId }, { commentId }, { threadId }, { replyId }, { opportunityId },
+ * { joinRequestId }, { teamPostId } or { teamRequestId }.
  * Hidden on your own content. `note` is shown in the dialog. */
 export const ReportButton = ({ target, what, ownerUsername, note }) => {
   const { isAuthenticated, user } = useAuth();

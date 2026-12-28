@@ -49,7 +49,7 @@ describe('offering to help with a project', () => {
     const before = { owner: await list(owner), helper: await list(helper), stranger: await list(stranger) };
     expect(before.owner.received[0]).toMatchObject({ message: 'I can help.', role: 'Tester', user: { username: helper.username } });
     expect(before.helper.sent[0].project.author.username).toBe(owner.username);
-    expect(before.stranger).toEqual({ received: [], sent: [] });
+    expect(before.stranger).toEqual({ received: [], sent: [], teamReceived: [], teamSent: [] });
     expect(JSON.stringify(before)).not.toContain('@example.com');
 
     expect((await answer(helper, id, 'ACCEPTED')).status).toBe(404);

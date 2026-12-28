@@ -10,6 +10,8 @@ import {
   getUsers,
   setCommentHidden,
   setJoinRequestHidden,
+  setTeamPostHidden,
+  setTeamRequestHidden,
   setProjectHidden,
   setReplyHidden,
   setThreadHidden,
@@ -35,6 +37,8 @@ router.get('/threads', getThreads);
 router.patch('/threads/:id', setThreadHidden);
 router.patch('/replies/:id', setReplyHidden);
 router.patch('/requests/:id', setJoinRequestHidden);
+router.patch('/team-posts/:id', setTeamPostHidden);
+router.patch('/team-requests/:id', setTeamRequestHidden);
 router.get('/news', getNewsForReview);
 router.post('/news', postNews);
 router.post('/news/fetch', fetchNews);

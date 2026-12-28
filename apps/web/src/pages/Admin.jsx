@@ -98,6 +98,8 @@ const KINDS = {
   thread: { api: 'threads', name: 'discussion', pageOf: (item) => `/discussions/${item.id}` },
   reply: { api: 'replies', pageOf: (item) => `/discussions/${item.threadId}` },
   joinRequest: { api: 'requests', name: 'private message', pageOf: (item) => `/projects/${item.project.id}` },
+  teamPost: { api: 'team-posts', name: 'team post', pageOf: (item) => `/opportunities/${item.opportunityId}/team` },
+  teamRequest: { api: 'team-requests', name: 'private message', pageOf: (item) => `/opportunities/${item.teamPost.opportunityId}/team` },
   opportunity: { api: 'opportunities', hide: { status: 'REJECTED' } },
 };
 const reported = (report) => {
@@ -149,7 +151,7 @@ const ReportsTab = ({ onChange }) => {
                     {plural(reports.length, 'report')}
                   </span>
                 </p>
-                {item.title ? <h2>{item.title}</h2> : <blockquote>{item.content ?? item.message}</blockquote>}
+                {item.title ? <h2>{item.title}</h2> : <blockquote>{item.content ?? item.message ?? item.note ?? `Needs: ${item.needs.join(', ')}`}</blockquote>}
                 {item.url && <p className="report-excerpt">{item.organization}, {item.url}</p>}
                 {excerpt && <p className="report-excerpt">{excerpt}</p>}
               </div>

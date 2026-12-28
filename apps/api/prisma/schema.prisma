@@ -61,6 +61,8 @@ model User {
   @@index([username]) // Fast lookups for profile pages (/profile/jas)
   opportunities Opportunity[]
   newsStories   NewsStory[]
+  teamPosts     TeamPost[]
+  teamRequests  TeamRequest[]
 }
 
 model Project {
@@ -199,6 +201,10 @@ model Report {
   opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
   joinRequestId String?
   joinRequest   JoinRequest? @relation(fields: [joinRequestId], references: [id], onDelete: Cascade)
+  teamPostId    String?
+  teamPost      TeamPost?    @relation(fields: [teamPostId], references: [id], onDelete: Cascade)
+  teamRequestId String?
+  teamRequest   TeamRequest? @relation(fields: [teamRequestId], references: [id], onDelete: Cascade)
 
   // One report per person per item
   @@unique([reporterId, projectId])
@@ -207,6 +213,8 @@ model Report {
   @@unique([reporterId, replyId])
   @@unique([reporterId, opportunityId])
   @@unique([reporterId, joinRequestId])
+  @@unique([reporterId, teamPostId])
+  @@unique([reporterId, teamRequestId])
   @@index([status, createdAt])
 }
 
@@ -266,6 +274,7 @@ model Opportunity {
   submittedById String?
   submittedBy   User?             @relation(fields: [submittedById], references: [id], onDelete: SetNull)
   reports       Report[]
+  teamPosts     TeamPost[]
 
   @@index([status, expiresAt])
   @@index([submittedById])
@@ -304,6 +313,8 @@ enum NotificationType {
   REQUEST // Someone offers to help with my project
   REQUEST_ACCEPTED
   HELPFUL // The owner marked my comment as helpful
+  TEAM_REQUEST // Someone asks to join my hackathon team
+  TEAM_ACCEPTED
 }
 
 /// Exactly one of comment, reply and joinRequest is set, and deleting it removes the notification.
@@ -324,6 +335,49 @@ model Notification {
   reply         Reply?       @relation(fields: [replyId], references: [id], onDelete: Cascade)
   joinRequestId String?
   joinRequest   JoinRequest? @relation(fields: [joinRequestId], references: [id], onDelete: Cascade)
+  teamRequestId String?
+  teamRequest   TeamRequest? @relation(fields: [teamRequestId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt(sort: Desc)])
+}
+
+/// Someone looking for teammates for one hackathon. Only signed-in students can see it.
+model TeamPost {
+  id        String    @id @default(uuid())
+  brings    String[] // Roles they can fill
+  needs     String[] // Roles they are looking for
+  note      String?   @db.Text
+  open      Boolean   @default(true) // Off once the team is full
+  hiddenAt  DateTime? // Set by an admin
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId String
+  opportunity   Opportunity   @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  requests      TeamRequest[]
+  reports       Report[]
+
+  @@unique([userId, opportunityId])
+  @@index([opportunityId, open])
+}
+
+model TeamRequest {
+  id        String            @id @default(uuid())
+  message   String            @db.Text
+  status    JoinRequestStatus @default(PENDING)
+  hiddenAt  DateTime? // Set by an admin, or when its sender withdraws a reported one
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamPostId    String
+  teamPost      TeamPost       @relation(fields: [teamPostId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+  reports       Report[]
+
+  @@unique([userId, teamPostId])
+  @@index([teamPostId, status])
 }

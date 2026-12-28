@@ -29,6 +29,7 @@ const loadPages = {
   newOpportunity: () => import('./pages/NewOpportunity'),
   people: () => import('./pages/People'),
   editSkills: () => import('./pages/EditSkills'),
+  hackathonTeam: () => import('./pages/HackathonTeam'),
   news: () => import('./pages/News'),
   suggestStory: () => import('./pages/SuggestStory'),
   newDiscussion: () => import('./pages/NewDiscussion'),
@@ -48,6 +49,7 @@ const Opportunities = lazy(() => loadPages.opportunities().then((m) => ({ defaul
 const NewOpportunity = lazy(() => loadPages.newOpportunity().then((m) => ({ default: m.NewOpportunity })));
 const People = lazy(() => loadPages.people().then((m) => ({ default: m.People })));
 const EditSkills = lazy(() => loadPages.editSkills().then((m) => ({ default: m.EditSkills })));
+const HackathonTeam = lazy(() => loadPages.hackathonTeam().then((m) => ({ default: m.HackathonTeam })));
 const News = lazy(() => loadPages.news().then((m) => ({ default: m.News })));
 const SuggestStory = lazy(() => loadPages.suggestStory().then((m) => ({ default: m.SuggestStory })));
 const NewDiscussion = lazy(() => loadPages.newDiscussion().then((m) => ({ default: m.NewDiscussion })));
@@ -177,6 +179,14 @@ const AnimatedRoutes = () => {
               element={
                 <ProtectedRoute>
                   <NewOpportunity />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/opportunities/:id/team"
+              element={
+                <ProtectedRoute>
+                  <HackathonTeam />
                 </ProtectedRoute>
               }
             />

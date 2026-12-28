@@ -12,12 +12,14 @@ const TARGETS = {
   threadId: { model: 'thread', owner: 'authorId' },
   replyId: { model: 'reply', owner: 'userId' },
   opportunityId: { model: 'opportunity', owner: 'submittedById', open: { status: 'PUBLISHED' } },
-  joinRequestId: { model: 'joinRequest', owner: 'userId', private: (viewerId) => ({ project: { authorId: viewerId } }) }
+  joinRequestId: { model: 'joinRequest', owner: 'userId', private: (viewerId) => ({ project: { authorId: viewerId } }) },
+  teamPostId: { model: 'teamPost', owner: 'userId' },
+  teamRequestId: { model: 'teamRequest', owner: 'userId', private: (viewerId) => ({ teamPost: { userId: viewerId } }) }
 };
 
 /**
  * @route   POST /api/reports
- * @desc    Flag one project, comment, thread, reply, opportunity or request to help for an admin to review
+ * @desc    Flag one project, comment, thread, reply, opportunity, team post or private request for an admin to review
  * @access  Private
  */
 export const createReport = async (req, res, next) => {

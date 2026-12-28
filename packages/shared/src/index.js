@@ -36,6 +36,12 @@ export const PROJECT_ROLES = [
   'UI/UX designer', 'Data & AI developer', 'Technical writer', 'Mentor'
 ];
 
+// Who a hackathon team needs; the API keeps the same list
+export const TEAM_ROLES = [
+  'Frontend developer', 'Backend developer', 'Mobile developer', 'UI/UX designer',
+  'Data & AI developer', 'Hardware builder', 'Pitch & slides', 'Team lead'
+];
+
 // Fits a job, an internship or a hackathon theme alike
 export const ANY_FIELD = 'Any field';
 export const OPPORTUNITY_FIELDS = [
