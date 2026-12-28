@@ -543,6 +543,9 @@ const NewsTab = ({ onChange }) => {
           }}
         />
       )}
+      {view === 'SKIPPED' && (
+        <p className="news-note">Skipped and taken-down stories are deleted after 7 days. Publish one to keep it.</p>
+      )}
       {error ? (
         <RequestError error={error} onRetry={reload} />
       ) : !data ? (

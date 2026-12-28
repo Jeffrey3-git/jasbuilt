@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import app from '../src/app.js';
 import { prisma } from '../src/prisma/client.js';
-import { collectNews, collectNewsIfDue, FEEDS } from '../src/services/news.js';
+import { collectNews, collectNewsIfDue, deleteSkippedNews, FEEDS } from '../src/services/news.js';
 import { resetDb, createTestUser } from './helpers.js';
 
 const hoursAgo = (h) => new Date(Date.now() - h * 60 * 60 * 1000);
@@ -101,6 +101,30 @@ describe('tech news', () => {
     expect(await visible()).toEqual([]);
     expect((await admin('patch', `/${a.id}`).send({ status: 'NOPE' })).status).toBe(400);
     expect((await admin('patch', '/missing').send({ status: 'PUBLISHED' })).status).toBe(404);
+  });
+  it('deletes skipped stories after a week and leaves the rest', async () => {
+    const admin = await signInAdmin();
+    const old = hoursAgo(24 * 30);
+    await prisma.newsStory.createMany({
+      data: ['Skipped', 'Restored', 'Published', 'Waiting'].map((title) => ({
+        title, url: `https://t.co/${title}`, source: 'TechCabal', publishedAt: old, createdAt: old,
+        status: title === 'Published' ? 'PUBLISHED' : 'PENDING'
+      }))
+    });
+    const setStatus = async (title, status) => {
+      const { id } = await prisma.newsStory.findFirst({ where: { title } });
+      await admin('patch', `/${id}`).send({ status });
+    };
+    await setStatus('Skipped', 'SKIPPED');
+    await setStatus('Restored', 'SKIPPED');
+
+    // The week starts when it's skipped, however old the story is
+    expect((await deleteSkippedNews()).count).toBe(0);
+
+    await prisma.newsStory.updateMany({ where: { status: 'SKIPPED' }, data: { skippedAt: hoursAgo(24 * 7 + 1) } });
+    await setStatus('Restored', 'PUBLISHED');
+    expect((await deleteSkippedNews()).count).toBe(1);
+    expect(await saved()).toEqual(['Published', 'Restored', 'Waiting']);
   });
   it('lets an admin post a story, which goes live at once', async () => {
     const admin = await signInAdmin();

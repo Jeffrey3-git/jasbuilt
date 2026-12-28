@@ -209,7 +209,7 @@ model Report {
 enum NewsStatus {
   PENDING // Waiting for an admin
   PUBLISHED
-  SKIPPED // Kept, so the same story isn't collected again
+  SKIPPED // Deleted after a week; until then it stops the same story being collected again
 }
 
 // A headline from a news feed. Only the link is stored, never the article.
@@ -221,6 +221,7 @@ model NewsStory {
   status      NewsStatus @default(PENDING)
   publishedAt DateTime // When the source published it
   createdAt   DateTime   @default(now())
+  skippedAt   DateTime?
 
   @@index([status, publishedAt(sort: Desc)])
 }
