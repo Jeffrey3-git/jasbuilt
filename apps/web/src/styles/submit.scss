@@ -6,24 +6,24 @@
   justify-content: center;
 
   @media (max-width: 640px) {
-    padding: 2rem 1rem 4rem;
+    padding: 1.25rem 0.75rem 3.5rem;
   }
 
   .submit-card {
     width: 100%;
     max-width: 680px;
-    background: linear-gradient(180deg, rgba(#ffffff, 0.035), rgba(#ffffff, 0.012));
-    border: 1px solid rgba(#ffffff, 0.07);
+    background: $color-surface-alt;
+    border: 1px solid $color-border-alt;
     border-radius: $radius-lg;
     padding: 3rem;
     box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9);
 
     @media (max-width: 640px) {
-      padding: 2rem 1.25rem;
+      padding: 1.75rem 1.1rem;
     }
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1.75rem;
 
     .page-command { margin-bottom: -0.75rem; }
 
@@ -36,25 +36,26 @@
     .submit-sub { color: $color-text-muted; font-size: 0.98rem; line-height: 1.6; margin-top: -0.9rem; }
 
     .optional {
-      text-transform: none;
-      letter-spacing: 0;
-      font-weight: 500;
-      color: $color-text-dim;
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: $color-text-muted;
       margin-left: 0.4rem;
     }
 
-    .school-indicator {
-      background: rgba(#ffffff, 0.04);
-      border: 1px solid rgba(#ffffff, 0.06);
-      padding: 10px 15px;
-      border-radius: $radius-sm;
-      margin-bottom: 20px;
-      font-size: 0.85rem;
-      color: $color-text-muted;
+    // Splits a long form into steps
+    .form-section {
+      margin-top: 0.5rem;
+      padding-top: 1.75rem;
+      border-top: 1px solid $color-border-alt;
+      font-size: 1.2rem;
+    }
 
-      strong {
-        color: $color-accent-cyan;
-      }
+    .publishing-as {
+      margin-top: -0.75rem;
+      color: $color-text-muted;
+      font-size: 0.92rem;
+
+      strong { color: $color-accent-cyan; }
     }
 
     .error-banner {
@@ -78,23 +79,13 @@
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: 0.55rem;
+      min-width: 0;
 
-      label, .form-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: $color-text-muted; font-weight: 600; }
-      input, textarea {
-        background: rgba($color-bg-dark, 0.6);
-        border: 1px solid rgba(#ffffff, 0.08);
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        color: $color-text-main;
-        padding: 0.8rem 1rem;
-        border-radius: $radius-sm;
-        font-family: inherit;
-        font-size: 0.95rem;
-        
-        &:focus { outline: none; border-color: rgba($color-accent-cyan, 0.55); box-shadow: 0 0 0 4px rgba($color-accent-cyan, 0.08); }
-      }
-
-      textarea { resize: vertical; line-height: 1.55; }
+      label, .form-label { @include field-label; }
+      input:not([type='file']), textarea, select { @include field; }
+      textarea { @include field-area; }
+      select { @include field-select; }
     }
 
     .form-row {
@@ -108,37 +99,58 @@
     .tags-grid {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 10px;
+      gap: 0.55rem;
+      margin-top: 0.15rem;
       padding: 0;
 
       .tag-chip {
-        padding: 6px 12px;
-        background: $color-surface-dark;
-        border: 1px solid $color-border-dark;
-        color: $color-text-muted;
-        border-radius: 20px;
-        font-size: 0.8rem;
+        @include field-box;
+        min-height: 2.4rem;
+        padding: 0.4rem 0.95rem;
+        color: $color-text-main;
+        border-radius: 999px;
+        font-size: 0.88rem;
         cursor: pointer;
-        transition: all 0.2s;
 
-        &:hover:not(:disabled) { border-color: $color-primary; }
         &:disabled { opacity: 0.45; cursor: not-allowed; }
 
-        &.active {
-          background: rgba($color-primary, 0.15);
-          border-color: $color-primary;
-          color: $color-text-main;
+        &.active, &.active:hover {
+          background-color: rgba($color-accent-cyan, 0.16);
+          border-color: $color-accent-cyan;
+          color: #a5f3fc;
+          font-weight: 600;
         }
       }
     }
 
-    .current-shot {
-      width: 200px;
-      height: auto;
-      aspect-ratio: 16 / 9;
-      border-radius: $radius-sm;
-      border: 1px solid rgba(#ffffff, 0.08);
+    .file-drop {
+      @include field-box;
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.1rem;
+      border-style: dashed;
+      border-radius: 12px;
+
+      &:focus-within { @include field-focus; }
+
+      > svg { flex-shrink: 0; margin: 0 0.4rem; color: $color-accent-cyan; }
+      > img, > .screenshot { flex-shrink: 0; width: 112px; aspect-ratio: 16 / 9; border-radius: 6px; background-color: $color-bg-dark; }
+      > img { object-fit: contain; }
+      div { min-width: 0; }
+      strong { display: block; font-size: 0.95rem; overflow-wrap: anywhere; }
+      span { color: $color-text-muted; font-size: 0.85rem; }
+
+      // Covers the box, so a click or a dropped file anywhere in it works
+      input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
     }
 
     .tags-grid .custom {
@@ -155,7 +167,7 @@
       gap: 0.5rem;
       margin-top: 0.5rem;
 
-      small { font-size: 0.8rem; color: $color-text-dim; }
+      small { font-size: 0.85rem; color: $color-text-muted; }
       .other-stack-error { color: $color-danger; }
     }
 
@@ -168,7 +180,7 @@
 
     .btn-add-stack {
       padding: 0 1.1rem;
-      border-radius: $radius-sm;
+      border-radius: 12px;
       border: 1px solid rgba($color-accent-cyan, 0.35);
       background: rgba($color-accent-cyan, 0.08);
       color: $color-accent-cyan;
@@ -186,9 +198,9 @@
       justify-content: center;
       gap: 0.5rem;
       padding: 1rem;
-      border-radius: $radius-sm;
+      border-radius: 12px;
       font-size: 1rem;
-      margin-top: 1rem;
+      margin-top: 0.5rem;
       &:disabled { opacity: 0.5; cursor: not-allowed; }
     }
   }

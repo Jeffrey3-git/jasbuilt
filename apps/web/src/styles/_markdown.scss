@@ -121,8 +121,8 @@
   .markdown-preview {
     min-height: 6rem;
     padding: 0.85rem 1.1rem;
-    border-radius: $radius-sm;
-    border: 1px dashed rgba($color-accent-cyan, 0.3);
+    border-radius: 12px;
+    border: 1px dashed rgba($color-accent-cyan, 0.5);
     color: $color-text-muted;
     font-size: 0.95rem;
     line-height: 1.65;
@@ -136,8 +136,8 @@
 
     small {
       margin-right: auto;
-      color: $color-text-dim;
-      font-size: 0.75rem;
+      color: $color-text-muted;
+      font-size: 0.8rem;
 
       code { font-family: $font-mono; margin-right: 0.5rem; }
 
@@ -150,9 +150,9 @@
       gap: 0.35rem;
       padding: 0.35rem 0.7rem;
       border-radius: 999px;
-      border: 1px solid rgba(#ffffff, 0.08);
+      border: 1px solid $color-field-border;
       background: none;
-      color: $color-text-muted;
+      color: $color-text-main;
       font: inherit;
       font-size: 0.78rem;
       font-weight: 600;

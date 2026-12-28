@@ -12,6 +12,11 @@ $color-surface-alt: #0f1522;   // Elevated surfaces (modals, leaderboard rows)
 $color-border-dark: #1a2235;   // Hairlines on bg / cards
 $color-border-alt: #222b40;    // Slightly stronger, used on surface-alt
 
+// Forms. The outline is 3:1 against both the field and the card, so boxes are easy to see.
+$color-field: #161e30;
+$color-field-hover: #1a2338;
+$color-field-border: #5f6f90;
+
 // Text
 $color-text-main: #f1f5f9;
 $color-text-muted: #94a3b8;
@@ -75,4 +80,67 @@ $shadow-glow: 0 0 0 1px rgba($color-primary, 0.35), 0 8px 30px -6px rgba($color-
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+// Outline and fill shared by anything you type in or choose from.
+@mixin field-box {
+  border: 1px solid $color-field-border;
+  background-color: $color-field;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover:not(:disabled) { background-color: $color-field-hover; border-color: $color-text-dim; }
+}
+
+@mixin field-focus {
+  outline: none;
+  border-color: $color-accent-cyan;
+  box-shadow: 0 0 0 4px rgba($color-accent-cyan, 0.18);
+}
+
+// Text boxes, dropdowns and dates.
+@mixin field {
+  @include field-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  color: $color-text-main;
+  color-scheme: dark;
+  font-family: inherit;
+  font-size: 1rem; // Smaller text makes iPhones zoom in on focus
+  line-height: 1.5;
+
+  &::placeholder { color: $color-text-dim; opacity: 1; }
+  &:focus, &:focus:hover { @include field-focus; }
+
+  // Chrome paints saved details pale blue otherwise
+  &:-webkit-autofill {
+    -webkit-text-fill-color: $color-text-main;
+    box-shadow: inset 0 0 0 100px $color-field-hover;
+  }
+}
+
+@mixin field-select {
+  appearance: none;
+  padding-right: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 1rem center;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  option { background-color: $color-surface-alt; color: $color-text-main; }
+}
+
+@mixin field-area {
+  line-height: 1.6;
+  resize: vertical;
+}
+
+@mixin field-label {
+  color: $color-text-main;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
 }

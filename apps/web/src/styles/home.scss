@@ -57,17 +57,9 @@
   .filter-chip {
     height: 2.75rem;
     border-radius: 999px;
-    @include surface;
-    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    @include field-box;
 
-    &:hover {
-      border-color: rgba(#ffffff, 0.14);
-    }
-
-    &:focus-within {
-      border-color: rgba($color-accent-cyan, 0.55);
-      box-shadow: 0 0 0 4px rgba($color-accent-cyan, 0.08);
-    }
+    &:focus-within, &:focus-within:hover { @include field-focus; }
   }
 
   .filter-search {

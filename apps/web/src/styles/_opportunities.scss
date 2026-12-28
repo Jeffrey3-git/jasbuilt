@@ -97,23 +97,6 @@
   }
 }
 
-.submit-card .form-group {
-  select {
-    padding: 0.8rem 1rem;
-    border: 1px solid rgba(#ffffff, 0.08);
-    border-radius: $radius-sm;
-    background: rgba($color-bg-dark, 0.6);
-    color: $color-text-main;
-    font: inherit;
-    font-size: 0.95rem;
-
-    &:focus { outline: none; border-color: rgba($color-accent-cyan, 0.55); }
-    option { background: $color-surface-alt; }
-  }
-
-  input[type='date'] { color-scheme: dark; }
-}
-
 .safety-notice {
   margin-bottom: 1.5rem;
   padding: 1.2rem 1.4rem;
