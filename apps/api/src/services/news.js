@@ -3,6 +3,8 @@ import { prisma } from '../prisma/client.js';
 import { cleanUrl } from './links.js';
 
 export const FEEDS = [
+  { source: 'Tech Labari', url: 'https://techlabari.com/feed/', isLocal: true },
+  { source: 'MyJoyOnline', url: 'https://www.myjoyonline.com/tag/technology/feed/', isLocal: true },
   { source: 'TechCabal', url: 'https://techcabal.com/feed/' },
   { source: 'Disrupt Africa', url: 'https://disruptafrica.com/feed/' },
   { source: 'TechCrunch', url: 'https://techcrunch.com/feed/' },
@@ -13,12 +15,13 @@ export const FEEDS = [
 const HOUR = 60 * 60 * 1000;
 const PER_FEED = 5;
 const MAX_AGE = 3 * 24 * HOUR;
-const KEEP_SKIPPED = 7 * 24 * HOUR; // Must stay longer than MAX_AGE, or skipped stories get collected again
+const LOCAL_MAX_AGE = 6 * 24 * HOUR; // Smaller sites post less often
+const KEEP_SKIPPED = 7 * 24 * HOUR; // Must stay longer than both ages above, or skipped stories get collected again
 const COLLECT_EVERY = 20 * HOUR; // A little under a day, so the time doesn't drift later
 
 const parser = new Parser();
 
-const readFeed = async ({ source, url }) => {
+const readFeed = async ({ source, url, isLocal = false }) => {
   const response = await fetch(url, {
     headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RSS reader)' },
     signal: AbortSignal.timeout(15000)
@@ -27,14 +30,16 @@ const readFeed = async ({ source, url }) => {
   const { items } = await parser.parseString(await response.text());
 
   const now = Date.now();
+  const maxAge = isLocal ? LOCAL_MAX_AGE : MAX_AGE;
   return items
     .map((item) => ({
       source,
+      isLocal,
       title: (item.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 300),
       url: cleanUrl(item.link),
       publishedAt: new Date(item.isoDate ?? NaN)
     }))
-    .filter((story) => story.title && story.url && now - story.publishedAt < MAX_AGE && story.publishedAt <= now)
+    .filter((story) => story.title && story.url && now - story.publishedAt < maxAge && story.publishedAt <= now)
     .sort((a, b) => b.publishedAt - a.publishedAt)
     .slice(0, PER_FEED);
 };
@@ -57,7 +62,7 @@ export const collectNews = async () => {
 /** Collects only when the last batch is about a day old. */
 export const collectNewsIfDue = async () => {
   const latest = await prisma.newsStory.findFirst({
-    where: { source: { in: FEEDS.map((feed) => feed.source) } }, // Stories admins post don't count
+    where: { submittedById: null, source: { in: FEEDS.map((feed) => feed.source) } }, // Only collected stories count
     orderBy: { createdAt: 'desc' },
     select: { createdAt: true }
   });

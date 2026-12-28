@@ -406,6 +406,12 @@
   font-size: 0.875rem;
 }
 
+.local-toggle.active {
+  border-color: rgba($color-accent-cyan, 0.45);
+  background: rgba($color-accent-cyan, 0.08);
+  color: $color-accent-cyan;
+}
+
 .news-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -433,7 +439,7 @@
     span { margin-left: 0.3rem; color: $color-text-dim; font-weight: 500; }
   }
 
-  input {
+  input:not([type='checkbox']) {
     padding: 0.75rem 1rem;
     border: 1px solid rgba(#ffffff, 0.08);
     border-radius: $radius-sm;

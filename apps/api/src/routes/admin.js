@@ -15,7 +15,7 @@ import {
   setThreadHidden,
   setUserSuspended
 } from '../controllers/admin.js';
-import { fetchNews, getNewsForReview, postNews, setNewsStatus } from '../controllers/news.js';
+import { fetchNews, getNewsForReview, postNews, updateNews } from '../controllers/news.js';
 import { getOpportunitiesForReview, setOpportunityStatus } from '../controllers/opportunities.js';
 import { removeUserAvatar } from '../controllers/users.js';
 
@@ -38,7 +38,7 @@ router.patch('/requests/:id', setJoinRequestHidden);
 router.get('/news', getNewsForReview);
 router.post('/news', postNews);
 router.post('/news/fetch', fetchNews);
-router.patch('/news/:id', setNewsStatus);
+router.patch('/news/:id', updateNews);
 router.get('/opportunities', getOpportunitiesForReview);
 router.patch('/opportunities/:id', setOpportunityStatus);
 router.get('/users', getUsers);

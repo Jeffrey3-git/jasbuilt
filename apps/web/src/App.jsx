@@ -28,6 +28,7 @@ const loadPages = {
   opportunities: () => import('./pages/Opportunities'),
   newOpportunity: () => import('./pages/NewOpportunity'),
   news: () => import('./pages/News'),
+  suggestStory: () => import('./pages/SuggestStory'),
   newDiscussion: () => import('./pages/NewDiscussion'),
 };
 const Auth = lazy(() => loadPages.auth().then((m) => ({ default: m.Auth })));
@@ -44,6 +45,7 @@ const Discussion = lazy(() => loadPages.discussion().then((m) => ({ default: m.D
 const Opportunities = lazy(() => loadPages.opportunities().then((m) => ({ default: m.Opportunities })));
 const NewOpportunity = lazy(() => loadPages.newOpportunity().then((m) => ({ default: m.NewOpportunity })));
 const News = lazy(() => loadPages.news().then((m) => ({ default: m.News })));
+const SuggestStory = lazy(() => loadPages.suggestStory().then((m) => ({ default: m.SuggestStory })));
 const NewDiscussion = lazy(() => loadPages.newDiscussion().then((m) => ({ default: m.NewDiscussion })));
 
 // Left out of loadPages: only admins ever need it.
@@ -159,6 +161,14 @@ const AnimatedRoutes = () => {
               }
             />
             <Route path="/news" element={<News />} />
+            <Route
+              path="/news/suggest"
+              element={
+                <ProtectedRoute>
+                  <SuggestStory />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route

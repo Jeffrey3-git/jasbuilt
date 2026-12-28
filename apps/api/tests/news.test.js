@@ -126,6 +126,42 @@ describe('tech news', () => {
     expect((await deleteSkippedNews()).count).toBe(1);
     expect(await saved()).toEqual(['Published', 'Restored', 'Waiting']);
   });
+  it('marks stories from Ghanaian sources and filters by them', async () => {
+    serve({ 'Tech Labari': rss(item('Local', 'https://t.co/l', hoursAgo(120)), item('Old', 'https://t.co/o', hoursAgo(150))), TechCrunch: rss(item('World', 'https://t.co/w')) });
+    await collectNews();
+    await prisma.newsStory.updateMany({ data: { status: 'PUBLISHED' } });
+    const local = async () => (await request(app).get('/api/news?local=1')).body.stories.map((s) => s.title);
+    expect(await local()).toEqual(['Local']);
+    expect(await visible()).toHaveLength(2);
+
+    const admin = await signInAdmin();
+    const { id } = await prisma.newsStory.findFirst({ where: { title: 'World' } });
+    await admin('patch', `/${id}`).send({ isLocal: true });
+    expect((await local()).sort()).toEqual(['Local', 'World']);
+  });
+  it('holds suggested stories for review and limits how many can wait', async () => {
+    const { user } = await createTestUser();
+    const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET);
+    const suggest = (body) => request(app).post('/api/news').set('Authorization', `Bearer ${token}`).send(body);
+
+    expect((await request(app).post('/api/news').send({})).status).toBe(401);
+    expect((await suggest({ title: 'Bad', url: 'javascript:alert(1)' })).status).toBe(400);
+
+    // Naming a real feed as the source must not hold back the daily collection
+    const story = { title: 'Campus hack', url: 'https://t.co/1', source: 'TechCabal', isLocal: true, status: 'PUBLISHED' };
+    expect((await suggest(story)).body).toEqual({ status: 'PENDING' });
+    expect(await visible()).toEqual([]);
+    expect((await suggest(story)).status).toBe(409);
+    serve({});
+    expect(await collectNewsIfDue()).not.toBeNull();
+
+    const admin = await signInAdmin();
+    const { body } = await admin('get', '');
+    expect(body[0]).toMatchObject({ title: 'Campus hack', isLocal: true, submittedBy: { username: user.username } });
+
+    for (let i = 2; i <= 5; i++) expect((await suggest({ title: 'More', url: `https://t.co/${i}` })).status).toBe(201);
+    expect((await suggest({ title: 'More', url: 'https://t.co/6' })).status).toBe(429);
+  });
   it('lets an admin post a story, which goes live at once', async () => {
     const admin = await signInAdmin();
     const post = (body) => admin('post', '').send(body);
