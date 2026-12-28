@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Check, Rocket } from 'lucide-react';
+import { Check, ImageUp, Rocket } from 'lucide-react';
 import { apiSend } from '../../lib/api';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
@@ -33,6 +33,15 @@ export const ProjectForm = ({ project }) => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+
+  // A small picture of the chosen file, so people can see they picked the right one
+  const [preview, setPreview] = useState('');
+  useEffect(() => {
+    if (!imageFile) return setPreview('');
+    const url = URL.createObjectURL(imageFile);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
 
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -106,17 +115,14 @@ export const ProjectForm = ({ project }) => {
             : 'Screenshot, repo link, stack. Tell reviewers what to look at and the community does the rest.'}</p>
 
         {user?.school && (
-          <div className="school-indicator">
+          <p className="publishing-as">
             Publishing as <strong>@{user.username}</strong> from <strong>{user.school}</strong>
-          </div>
+          </p>
         )}
 
-        {success && <div className="success-banner">Shipped! Opening your project page…</div>}
-        {error && <div className="error-banner">{error}</div>}
-
         <div className="form-group">
-          <label>Project name</label>
-          <input type="text" name="title" required maxLength={100} value={formData.title} onChange={handleInputChange} placeholder="e.g., JASBOT" />
+          <label htmlFor="project-title">Project name</label>
+          <input id="project-title" type="text" name="title" required maxLength={100} value={formData.title} onChange={handleInputChange} placeholder="e.g., JASBOT" />
         </div>
 
         <div className="form-group">
@@ -132,27 +138,46 @@ export const ProjectForm = ({ project }) => {
           />
         </div>
 
+        <h3 className="form-section">Show how it works</h3>
+
         <div className="form-row">
           <div className="form-group">
-            <label>Repository URL</label>
-            <input type="url" name="githubUrl" required value={formData.githubUrl} onChange={handleInputChange} placeholder="https://github.com/..." />
+            <label htmlFor="project-repo">Code link</label>
+            <input id="project-repo" type="url" name="githubUrl" required value={formData.githubUrl} onChange={handleInputChange} placeholder="https://github.com/..." />
           </div>
           <div className="form-group">
-            <label>Live demo <span className="optional">optional</span></label>
-            <input type="url" name="liveUrl" value={formData.liveUrl} onChange={handleInputChange} placeholder="https://..." />
+            <label htmlFor="project-demo">Live demo <span className="optional">optional</span></label>
+            <input id="project-demo" type="url" name="liveUrl" value={formData.liveUrl} onChange={handleInputChange} placeholder="https://..." />
           </div>
         </div>
 
         <div className="form-group">
-          <label htmlFor="project-image">Screenshot <span className="optional">{editing ? 'Only if you want a new one. ' : ''}JPG, PNG or WebP, up to 5 MB</span></label>
-          {editing && !imageFile && (
-            <Screenshot url={project.imageUrl} widths={[320]} sizes="200px" className="current-shot" alt="Current screenshot" />
-          )}
-          <input id="project-image" type="file" accept="image/jpeg,image/png,image/webp" required={!editing} onChange={handleFileChange} className="file-input" />
+          <label htmlFor="project-image">Screenshot {editing && <span className="optional">only if you want a new one</span>}</label>
+          <div className="file-drop">
+            {preview ? (
+              <img src={preview} alt="" />
+            ) : editing ? (
+              <Screenshot url={project.imageUrl} widths={[320]} sizes="112px" alt="Current screenshot" />
+            ) : (
+              <ImageUp size={26} strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <div>
+              <strong>{imageFile ? imageFile.name : 'Choose a picture or drop it here'}</strong>
+              <span id="project-image-rules">{imageFile ? 'Click to choose another' : 'JPG, PNG or WebP, up to 5 MB'}</span>
+            </div>
+            <input
+              id="project-image"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              aria-describedby="project-image-rules"
+              required={!editing}
+              onChange={handleFileChange}
+            />
+          </div>
         </div>
 
-        <div className="form-group">
-          <label>Tech stack <span className="optional">pick 1 to {MAX_TAGS}</span></label>
+        <div className="form-group" role="group" aria-labelledby="project-stack">
+          <span className="form-label" id="project-stack">Tech stack <span className="optional">pick 1 to {MAX_TAGS}</span></span>
           <TagPicker
             options={TECH_TAGS}
             tags={selectedTags}
@@ -166,9 +191,12 @@ export const ProjectForm = ({ project }) => {
           />
         </div>
 
+        <h3 className="form-section">Get help with it</h3>
+
         <div className="form-group">
-          <label>What should reviewers look at? <span className="optional">optional</span></label>
+          <label htmlFor="project-feedback">What should reviewers look at? <span className="optional">optional</span></label>
           <textarea
+            id="project-feedback"
             name="feedbackRequest"
             maxLength={1000}
             value={formData.feedbackRequest}
@@ -195,10 +223,13 @@ export const ProjectForm = ({ project }) => {
               value={formData.lookingNote}
               onChange={handleInputChange}
               placeholder="What would they help with? Don't put your phone number here, because everyone can see it."
-              rows="2"
+              rows="3"
             />
           )}
         </div>
+
+        {success && <div className="success-banner">Shipped! Opening your project page…</div>}
+        {error && <div className="error-banner" role="alert">{error}</div>}
 
         <button type="submit" disabled={submitting} className="btn-submit">
           {submitting ? (

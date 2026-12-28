@@ -106,6 +106,8 @@ export const NewOpportunity = () => {
           <input {...field('organization')} type="text" required maxLength={80} />
         </div>
 
+        <h3 className="form-section">What people need to know</h3>
+
         <div className="form-group">
           <label htmlFor="opp-url">{isEvent ? 'Link to register' : 'Link to apply'}</label>
           <input {...field('url')} type="url" required placeholder="https://" />

@@ -125,29 +125,19 @@
     border-radius: 12px;
     font-size: 0.92rem;
     cursor: pointer;
-    @include glass;
-    transition: border-color 0.2s ease, background 0.2s ease;
+    @include field-box;
 
-    &:hover { border-color: rgba(#ffffff, 0.16); }
-
-    &.active {
-      border-color: rgba($color-accent-cyan, 0.5);
-      background: rgba($color-accent-cyan, 0.08);
+    &.active, &.active:hover {
+      border-color: $color-accent-cyan;
+      background-color: rgba($color-accent-cyan, 0.12);
     }
 
-    input { accent-color: $color-accent-cyan; }
+    input { accent-color: $color-accent-cyan; color-scheme: dark; }
   }
 
   textarea {
-    padding: 0.8rem 1rem;
-    border-radius: 12px;
-    border: 1px solid rgba(#ffffff, 0.08);
-    background: rgba($color-bg-dark, 0.6);
-    color: $color-text-main;
-    font: inherit;
-    font-size: 0.92rem;
-    line-height: 1.5;
-    resize: vertical;
+    @include field;
+    @include field-area;
   }
 
   .dialog-text {
@@ -432,29 +422,12 @@
   }
 
   label {
-    color: $color-text-muted;
-    font-size: 0.85rem;
-    font-weight: 600;
+    @include field-label;
 
-    span { margin-left: 0.3rem; color: $color-text-dim; font-weight: 500; }
+    span { margin-left: 0.3rem; color: $color-text-muted; font-weight: 400; }
   }
 
-  input:not([type='checkbox']) {
-    padding: 0.75rem 1rem;
-    border: 1px solid rgba(#ffffff, 0.08);
-    border-radius: $radius-sm;
-    background: rgba($color-bg-dark, 0.6);
-    color: $color-text-main;
-    font: inherit;
-    font-size: 0.95rem;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-
-    &:focus {
-      outline: none;
-      border-color: rgba($color-accent-cyan, 0.55);
-      box-shadow: 0 0 0 4px rgba($color-accent-cyan, 0.08);
-    }
-  }
+  input:not([type='checkbox']) { @include field; }
 
   @media (max-width: 640px) { grid-template-columns: 1fr; }
 }

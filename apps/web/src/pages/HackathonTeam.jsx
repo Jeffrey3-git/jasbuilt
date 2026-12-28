@@ -63,7 +63,7 @@ const PostForm = ({ mine, busy, onSave, onCancel }) => {
           <label htmlFor="team-note">Note <span className="optional">optional</span></label>
           <textarea
             id="team-note"
-            rows="2"
+            rows="3"
             maxLength={300}
             value={form.note}
             onChange={(e) => set('note')(e.target.value)}
