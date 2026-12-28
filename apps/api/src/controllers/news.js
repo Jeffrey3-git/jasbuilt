@@ -39,7 +39,8 @@ export const setNewsStatus = async (req, res, next) => {
   try {
     const { status } = req.body ?? {};
     if (!STATUSES.includes(status)) return res.status(400).json({ message: 'Choose a valid status.' });
-    res.json(await prisma.newsStory.update({ where: { id: req.params.id }, data: { status } }));
+    const skippedAt = status === 'SKIPPED' ? new Date() : null;
+    res.json(await prisma.newsStory.update({ where: { id: req.params.id }, data: { status, skippedAt } }));
   } catch (error) {
     if (error.code === 'P2025') return res.status(404).json({ message: 'Story not found.' });
     next(error);
@@ -64,7 +65,7 @@ export const postNews = async (req, res, next) => {
     }
 
     // The link may already be waiting for review or skipped; publish that one instead of a copy.
-    const data = { title, source, status: 'PUBLISHED', publishedAt: new Date() };
+    const data = { title, source, status: 'PUBLISHED', publishedAt: new Date(), skippedAt: null };
     const story = await prisma.newsStory.upsert({ where: { url }, create: { url, ...data }, update: data });
     res.status(201).json(story);
   } catch (error) {

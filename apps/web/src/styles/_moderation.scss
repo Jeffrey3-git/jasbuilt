@@ -400,6 +400,12 @@
   .review-text { margin-top: 0.4rem; color: $color-text-muted; white-space: pre-line; overflow-wrap: anywhere; }
 }
 
+.news-note {
+  margin: 0 0 1rem;
+  color: $color-text-muted;
+  font-size: 0.875rem;
+}
+
 .news-form {
   display: grid;
   grid-template-columns: 1fr 1fr;

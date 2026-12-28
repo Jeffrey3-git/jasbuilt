@@ -13,6 +13,7 @@ export const FEEDS = [
 const HOUR = 60 * 60 * 1000;
 const PER_FEED = 5;
 const MAX_AGE = 3 * 24 * HOUR;
+const KEEP_SKIPPED = 7 * 24 * HOUR; // Must stay longer than MAX_AGE, or skipped stories get collected again
 const COLLECT_EVERY = 20 * HOUR; // A little under a day, so the time doesn't drift later
 
 const parser = new Parser();
@@ -64,12 +65,22 @@ export const collectNewsIfDue = async () => {
   return collectNews();
 };
 
+/** Deletes stories that were skipped or taken down over a week ago. */
+export const deleteSkippedNews = () =>
+  prisma.newsStory.deleteMany({
+    where: { status: 'SKIPPED', skippedAt: { lt: new Date(Date.now() - KEEP_SKIPPED) } }
+  });
+
 /**
  * The free server sleeps when nobody visits, so a fixed time of day would often
  * be missed. Checking on start and then hourly catches up whenever it's awake.
  */
 export const scheduleNews = () => {
-  const check = () => collectNewsIfDue().catch((error) => console.error(`[News] ${error.message}`));
+  const logError = (error) => console.error(`[News] ${error.message}`);
+  const check = () => {
+    collectNewsIfDue().catch(logError);
+    deleteSkippedNews().catch(logError);
+  };
   check();
   setInterval(check, HOUR).unref();
 };

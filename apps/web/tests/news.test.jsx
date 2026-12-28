@@ -63,6 +63,9 @@ describe('tech news', () => {
 
     expect(await screen.findByText('All caught up')).toBeInTheDocument();
     expect(calls).toContainEqual(['PATCH /api/admin/news/n1', { status: 'PUBLISHED' }]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skipped' }));
+    expect(await screen.findByText(/deleted after 7 days/)).toBeInTheDocument();
   });
   it('lets an admin post their own story', async () => {
     let published = [];
