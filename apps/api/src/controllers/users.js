@@ -1,6 +1,7 @@
 import { prisma } from '../prisma/client.js';
 import { viewerUpvote } from '../prisma/viewerUpvote.js';
 import { publicCounts, visible } from '../prisma/visibility.js';
+import { trackRecord } from './people.js';
 import { deleteAvatar, saveAvatar } from '../services/avatars.js';
 
 /**
@@ -20,6 +21,10 @@ export const getUserProfile = async (req, res, next) => {
         name: true,
         school: true,
         avatarUrl: true,
+        bio: true,
+        skills: true,
+        openToTeam: true,
+        _count: trackRecord,
         // Pull down all projects this specific user authored
         projects: {
           where: visible,

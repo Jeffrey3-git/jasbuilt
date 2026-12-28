@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN "skills" TEXT[],
+ADD COLUMN "openToTeam" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "listed" BOOLEAN NOT NULL DEFAULT false;

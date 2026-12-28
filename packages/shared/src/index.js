@@ -13,6 +13,13 @@ export const TECH_TAGS = [
   'Prisma', 'TailwindCSS', 'SCSS', 'TypeScript', 'AI/ML'
 ];
 
+// Suggestions for profiles; people can type others
+export const SKILLS = [
+  'Python', 'JavaScript', 'TypeScript', 'Java', 'C/C++', 'React', 'Node.js', 'Flutter', 'SQL',
+  'Machine learning', 'Data analysis', 'UI/UX design', 'Figma', 'Cybersecurity', 'Networking',
+  'DevOps', 'Embedded systems', 'Testing', 'Technical writing', 'Project management', 'Pitching'
+];
+
 export const DISCUSSION_TOPICS = ['General', 'Career', 'Learning', 'Tools', ...TECH_TAGS];
 
 export const OPPORTUNITY_TYPES = [
