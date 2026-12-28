@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Ban, Briefcase, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, MessageSquareOff, MessagesSquare, Newspaper, Plus, RefreshCw, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
+import { Ban, Briefcase, Check, Eye, EyeOff, Flag, FolderGit2, ImageOff, MapPin, MessageSquareOff, MessagesSquare, Newspaper, Plus, RefreshCw, Search, ShieldCheck, Undo2, Users } from 'lucide-react';
 import { OPPORTUNITY_TYPES } from '@shared/index';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
@@ -471,7 +471,7 @@ const fetchedMessage = ({ added, failed }) =>
   (failed.length ? ` Couldn't reach ${failed.join(', ')}.` : '');
 
 const NewsForm = ({ onPosted }) => {
-  const [story, setStory] = useState({ title: '', url: '', source: '' });
+  const [story, setStory] = useState({ title: '', url: '', source: '', isLocal: false });
   const { busy, run } = useAction(onPosted);
   const field = (name) => ({
     id: `news-${name}`,
@@ -500,6 +500,10 @@ const NewsForm = ({ onPosted }) => {
         </label>
         <input {...field('source')} type="text" maxLength={60} placeholder="Uses the site's address if empty" />
       </div>
+      <label className="check-line news-wide">
+        <input type="checkbox" checked={story.isLocal} onChange={(e) => setStory({ ...story, isLocal: e.target.checked })} />
+        It's about Ghana or a campus here
+      </label>
       <button type="submit" className="btn-brand" disabled={busy}>
         {busy ? 'Posting…' : 'Post story'}
       </button>
@@ -566,8 +570,23 @@ const NewsTab = ({ onChange }) => {
                   <a href={story.url} target="_blank" rel="noopener noreferrer">{story.title}</a>
                   <p>
                     {story.source}, {formatDate(story.publishedAt)}
+                    {story.submittedBy && `, suggested by @${story.submittedBy.username}`}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  className={`btn-ghost btn-sm local-toggle ${story.isLocal ? 'active' : ''}`}
+                  disabled={busy}
+                  aria-pressed={story.isLocal}
+                  aria-label={`Ghana & campus: ${story.title}`}
+                  title="Show under Ghana & campus"
+                  onClick={() =>
+                    run('PATCH', `/api/admin/news/${story.id}`, { isLocal: !story.isLocal },
+                      story.isLocal ? 'Removed from Ghana & campus.' : 'Added to Ghana & campus.')
+                  }
+                >
+                  <MapPin size={14} /> Local
+                </button>
                 {view === 'PENDING' && (
                   <button
                     type="button"

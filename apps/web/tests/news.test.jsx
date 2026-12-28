@@ -84,7 +84,30 @@ describe('tech news', () => {
     expect(await screen.findByRole('button', { name: 'Take down My story' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Headline')).not.toBeInTheDocument();
     expect(calls).toContainEqual([
-      'POST /api/admin/news', { title: 'My story', url: 'https://example.com/n2', source: '' },
+      'POST /api/admin/news', { title: 'My story', url: 'https://example.com/n2', source: '', isLocal: false },
+    ]);
+  });
+  it('filters to local stories and lets a student suggest one', async () => {
+    const all = [story('n1', 'World story'), { ...story('n2', 'Campus story'), isLocal: true }];
+    start('/news', {
+      'GET /api/news': (q) => json({ stories: q.get('local') ? all.slice(1) : all, hasMore: false }),
+      'POST /api/news': () => json({ status: 'PENDING' }, 201),
+    }, { id: 'u1', username: 'ama', role: 'USER' });
+
+    expect(await screen.findByText('World story')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ghana & campus' }));
+    expect(await screen.findByText('Campus story')).toBeInTheDocument();
+    expect(screen.queryByText('World story')).not.toBeInTheDocument();
+    expect(window.location.search).toBe('?local=1');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Suggest a story' }));
+    fireEvent.change(await screen.findByLabelText('Headline'), { target: { value: 'New lab' } });
+    fireEvent.change(screen.getByLabelText('Link to the story'), { target: { value: 'https://example.com/lab' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send for review' }));
+
+    expect(await screen.findByText('Thanks! It goes live once an admin has checked it.')).toBeInTheDocument();
+    expect(calls).toContainEqual([
+      'POST /api/news', { title: 'New lab', url: 'https://example.com/lab', source: '', isLocal: true },
     ]);
   });
 });

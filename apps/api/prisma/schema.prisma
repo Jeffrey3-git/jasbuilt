@@ -57,6 +57,7 @@ model User {
 
   @@index([username]) // Fast lookups for profile pages (/profile/jas)
   opportunities Opportunity[]
+  newsStories   NewsStory[]
 }
 
 model Project {
@@ -222,6 +223,10 @@ model NewsStory {
   publishedAt DateTime // When the source published it
   createdAt   DateTime   @default(now())
   skippedAt   DateTime?
+  isLocal     Boolean    @default(false) // About Ghana or a campus
+
+  submittedById String?
+  submittedBy   User?   @relation(fields: [submittedById], references: [id], onDelete: SetNull)
 
   @@index([status, publishedAt(sort: Desc)])
 }

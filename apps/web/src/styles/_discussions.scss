@@ -238,6 +238,30 @@
   }
 }
 
+.local-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: $color-accent-cyan;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: $color-text-muted;
+  font-size: 0.92rem;
+  cursor: pointer;
+
+  input { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: $color-accent-cyan; }
+}
+.submit-card .check-line { margin-bottom: 1.5rem; }
+
+// Two chips side by side, on phones too
+.news-scope .filter-chip { flex: 0 1 auto; }
+
 // News rows reuse the thread row.
 .news-row {
   align-items: center;
