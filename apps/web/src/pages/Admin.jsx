@@ -392,6 +392,32 @@ const ViewChips = ({ views, view, onChange }) =>
 const OPPORTUNITY_VIEWS = { PENDING: 'To review', PUBLISHED: 'Published', REJECTED: 'Rejected' };
 const typeLabel = (type) => OPPORTUNITY_TYPES.find((t) => t.id === type)?.label;
 
+// Opened by hand: some of these sites don't allow automatic collection.
+const PLACES_TO_LOOK = [
+  { name: 'GDG Accra', url: 'https://gdg.community.dev/gdg-accra/', about: 'Google developer events in Accra' },
+  { name: 'Eventbrite', url: 'https://www.eventbrite.com/d/ghana--accra/hackathon/', about: 'hackathons listed in Accra' },
+  { name: 'Devpost', url: 'https://devpost.com/hackathons', about: 'search it for Ghana' },
+  { name: 'Zindi', url: 'https://zindi.world/competitions', about: 'data and AI competitions' },
+  { name: 'MLH', url: 'https://www.mlh.com/events', about: 'student hackathons, many online' },
+];
+
+const WhereToLook = () => (
+  <details className="where-to-look">
+    <summary>Where to look for hackathons</summary>
+    <ul>
+      {PLACES_TO_LOOK.map(({ name, url, about }) => (
+        <li key={name}>
+          <a href={url} target="_blank" rel="noopener noreferrer">{name}</a>: {about}
+        </li>
+      ))}
+    </ul>
+    <p>
+      Found a good one? Check it on the organiser&apos;s own site, then{' '}
+      <Link to="/opportunities/new">add it</Link> with a link to that page.
+    </p>
+  </details>
+);
+
 const OpportunitiesTab = ({ onChange }) => {
   const [view, setView] = useState('PENDING');
   const { data, error, reload } = useAdminData(`/api/admin/opportunities?status=${view}`);
@@ -406,6 +432,7 @@ const OpportunitiesTab = ({ onChange }) => {
       <div className="filter-bar news-filters">
         <ViewChips views={OPPORTUNITY_VIEWS} view={view} onChange={setView} />
       </div>
+      <WhereToLook />
       {error ? (
         <RequestError error={error} onRetry={reload} />
       ) : !data ? (

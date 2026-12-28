@@ -85,6 +85,7 @@ describe('opportunities', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publish Hack Accra' }));
 
     expect(await screen.findByText('All caught up')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Devpost', hidden: true })).toHaveAttribute('href', 'https://devpost.com/hackathons');
     expect(calls).toContainEqual(['PATCH /api/admin/opportunities/o1', { status: 'PUBLISHED' }]);
   });
 

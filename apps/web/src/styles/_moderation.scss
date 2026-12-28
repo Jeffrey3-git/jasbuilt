@@ -473,3 +473,22 @@
     .admin-main { flex: 1 1 100%; }
   }
 }
+
+.where-to-look {
+  margin-bottom: 1.5rem;
+  color: $color-text-muted;
+  font-size: 0.92rem;
+  line-height: 1.55;
+
+  summary {
+    width: fit-content;
+    padding: 0.4rem 0;
+    color: $color-text-main;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  ul { margin: 0.3rem 0 0.7rem 1.1rem; }
+  li { margin-top: 0.35rem; }
+  a { color: $color-accent-cyan; text-decoration: underline; }
+}
