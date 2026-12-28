@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { SignInLink } from '../ui/SignInLink';
 import { motion, useScroll, useSpring } from 'motion/react';
-import { Bell, Trophy, Menu, X, LayoutGrid, LogOut, Briefcase, MessagesSquare, Newspaper, Plus, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Bell, Trophy, Menu, X, LayoutGrid, LogOut, Briefcase, MessagesSquare, Newspaper, Plus, ShieldCheck, ArrowRight, Users } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useToast } from '../../hooks/useToast';
@@ -69,6 +69,7 @@ export const Navbar = () => {
 
         <div id="nav-links" className={`nav-links ${menuOpen ? 'open' : ''}`}>
           <NavItem to="/" end icon={LayoutGrid} onClick={closeMenu}>Feed</NavItem>
+          {isAuthenticated && <NavItem to="/people" icon={Users} onClick={closeMenu}>People</NavItem>}
           <NavItem to="/discussions" icon={MessagesSquare} onClick={closeMenu}>Discussions</NavItem>
           <NavItem to="/opportunities" icon={Briefcase} onClick={closeMenu}>Opportunities</NavItem>
           <NavItem to="/news" icon={Newspaper} onClick={closeMenu}>News</NavItem>

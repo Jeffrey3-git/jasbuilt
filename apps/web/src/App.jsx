@@ -27,6 +27,8 @@ const loadPages = {
   discussion: () => import('./pages/Discussion'),
   opportunities: () => import('./pages/Opportunities'),
   newOpportunity: () => import('./pages/NewOpportunity'),
+  people: () => import('./pages/People'),
+  editSkills: () => import('./pages/EditSkills'),
   news: () => import('./pages/News'),
   suggestStory: () => import('./pages/SuggestStory'),
   newDiscussion: () => import('./pages/NewDiscussion'),
@@ -44,6 +46,8 @@ const Discussions = lazy(() => loadPages.discussions().then((m) => ({ default: m
 const Discussion = lazy(() => loadPages.discussion().then((m) => ({ default: m.Discussion })));
 const Opportunities = lazy(() => loadPages.opportunities().then((m) => ({ default: m.Opportunities })));
 const NewOpportunity = lazy(() => loadPages.newOpportunity().then((m) => ({ default: m.NewOpportunity })));
+const People = lazy(() => loadPages.people().then((m) => ({ default: m.People })));
+const EditSkills = lazy(() => loadPages.editSkills().then((m) => ({ default: m.EditSkills })));
 const News = lazy(() => loadPages.news().then((m) => ({ default: m.News })));
 const SuggestStory = lazy(() => loadPages.suggestStory().then((m) => ({ default: m.SuggestStory })));
 const NewDiscussion = lazy(() => loadPages.newDiscussion().then((m) => ({ default: m.NewDiscussion })));
@@ -137,6 +141,22 @@ const AnimatedRoutes = () => {
               element={
                 <ProtectedRoute>
                   <Requests />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings/skills"
+              element={
+                <ProtectedRoute>
+                  <EditSkills />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/people"
+              element={
+                <ProtectedRoute>
+                  <People />
                 </ProtectedRoute>
               }
             />

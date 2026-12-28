@@ -210,12 +210,12 @@
   }
 
   // Words alone keep the bar roomy on desktop; the phone menu shows icons too.
-  @media (min-width: 1061px) {
+  @media (min-width: 1161px) {
     .nav-link > svg,
     .nav-link-text > svg { display: none; }
   }
 
-  @media (max-width: 1060px) {
+  @media (max-width: 1160px) {
     grid-template-columns: 1fr auto;
 
     .nav-menu-toggle { display: inline-flex; }

@@ -64,7 +64,9 @@ export const Auth = ({ isRegisterMode = false }) => {
         isRegister ? 'Your account is live. Time to ship something.' : 'Good to see you again.',
         { title: isRegister ? `Welcome, @${data.user?.username}` : `Welcome back, @${data.user?.username}` }
       );
-      navigate(state?.from ?? '/', { replace: true }); // Back to where they were
+      const from = state?.from ?? '/'; // Back to where they were
+      if (isRegister) navigate('/settings/skills', { replace: true, state: { welcome: true, from } });
+      else navigate(from, { replace: true });
     } catch (err) {
       setError(err.message === 'Failed to fetch' ? NO_ANSWER : err.message);
     } finally {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Inbox, Rocket, LogOut, Settings } from 'lucide-react';
+import { Handshake, Inbox, Rocket, LogOut, Settings, Sparkles } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -107,6 +107,7 @@ export function Profile() {
     { label: 'builds shipped', value: projects.length },
     { label: 'upvotes earned', value: totalUpvotes },
     { label: 'comments received', value: totalComments },
+    ...(profile._count?.comments ? [{ label: 'helpful reviews given', value: profile._count.comments }] : []),
   ];
 
   return (
@@ -128,8 +129,21 @@ export function Profile() {
             @{profile.username}
             {profile.school && <span className="profile-school">{profile.school}</span>}
           </p>
+          {profile.openToTeam && (
+            <p className="open-badge"><Handshake size={13} strokeWidth={2.25} aria-hidden="true" /> Open to teaming up</p>
+          )}
+          {profile.bio && <p className="profile-bio">{profile.bio}</p>}
+          {profile.skills?.length > 0 && (
+            <ul className="skill-list" aria-label="Skills">
+              {profile.skills.map((skill) => <li key={skill} className="tech-tag">{skill}</li>)}
+            </ul>
+          )}
           {isOwnProfile && (
             <div className="profile-settings">
+              <Link to="/settings/skills" className="btn-ghost btn-sm">
+                <Sparkles size={14} strokeWidth={2.25} />
+                {profile.skills?.length ? 'Edit skills' : 'Add your skills'}
+              </Link>
               <Link to="/settings" className="btn-ghost btn-sm">
                 <Settings size={14} strokeWidth={2.25} />
                 {profile.avatarUrl ? 'Settings' : 'Add a photo'}

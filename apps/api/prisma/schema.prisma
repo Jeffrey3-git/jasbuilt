@@ -37,6 +37,9 @@ model User {
   bio         String?
   avatarUrl   String?
   githubUrl   String?
+  skills      String[]
+  openToTeam  Boolean   @default(false) // Happy to be asked onto a project or hackathon
+  listed      Boolean   @default(false) // Appears on the People page; off until they choose it
   role        Role      @default(USER)
   suspendedAt DateTime? // Set by an admin; blocks signing in and posting
   createdAt   DateTime  @default(now())

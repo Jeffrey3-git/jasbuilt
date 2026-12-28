@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, ImageUp, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ImageUp, Sparkles, Trash2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -121,6 +121,19 @@ export const Settings = () => {
             )}
           </div>
           {error && <p className="settings-error" role="alert">{error}</p>}
+        </div>
+      </section>
+
+      <section className="settings-card" aria-labelledby="skills-heading">
+        <div className="settings-body">
+          <h2 id="skills-heading">Skills and teaming up</h2>
+          <p>Say what you're good at, and choose whether you appear on the People page.</p>
+          <div className="settings-actions">
+            <Link to="/settings/skills" className="btn-ghost">
+              <Sparkles size={15} strokeWidth={2.25} />
+              Edit your skills
+            </Link>
+          </div>
         </div>
       </section>
 

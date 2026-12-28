@@ -1,6 +1,7 @@
 import { prisma } from '../prisma/client.js';
 import { viewerUpvote } from '../prisma/viewerUpvote.js';
 import { cleanUrl } from '../services/links.js';
+import { uniqueNames } from '../services/lists.js';
 import { deleteScreenshot, saveScreenshot } from '../services/images.js';
 import { isHiddenFrom, publicCounts, visible } from '../prisma/visibility.js';
 
@@ -24,14 +25,7 @@ const text = (value) => (typeof value === 'string' ? value.replaceAll('\r\n', '\
 
 const readList = (value) => {
   try {
-    const tags = JSON.parse(value);
-    if (!Array.isArray(tags)) return [];
-    // "Flutter" and "flutter" are one technology; the first spelling stays
-    const byName = new Map();
-    for (const tag of tags.map(text).filter(Boolean)) {
-      if (!byName.has(tag.toLowerCase())) byName.set(tag.toLowerCase(), tag);
-    }
-    return [...byName.values()];
+    return uniqueNames(JSON.parse(value));
   } catch {
     return [];
   }

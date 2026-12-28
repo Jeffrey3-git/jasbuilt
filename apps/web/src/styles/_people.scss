@@ -1,0 +1,100 @@
+@import 'tokens';
+
+.people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 1.25rem;
+  list-style: none;
+}
+
+.person-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.4rem;
+  border-radius: 18px;
+  @include surface;
+  @include pointer-glow(0.09);
+
+  &:hover, &:focus-within { border-color: rgba($color-accent-cyan, 0.3); }
+
+  .person-top { display: flex; align-items: center; gap: 0.9rem; }
+  .person-identity { min-width: 0; }
+
+  .person-avatar {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: $gradient-brand;
+    color: $color-bg-dark;
+    font-family: $font-display;
+    font-weight: 700;
+
+    img { width: 100%; height: 100%; object-fit: cover; }
+  }
+
+  h2 {
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+
+    // The whole card opens the profile
+    a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  }
+
+  .person-identity p {
+    margin-top: 0.15rem;
+    color: $color-accent-cyan;
+    font-family: $font-mono;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+
+    span { margin-left: 0.35rem; color: $color-text-muted; font-family: $font-sans; font-weight: 600; }
+  }
+
+  .person-bio { color: $color-text-muted; font-size: 0.92rem; line-height: 1.55; overflow-wrap: anywhere; }
+
+  .person-record {
+    margin-top: auto;
+    color: $color-text-dim;
+    font-size: 0.82rem;
+
+    strong { color: $color-accent-green; font-weight: 600; }
+  }
+}
+
+.skill-list { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; }
+
+.open-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: rgba($color-accent-cyan, 0.1);
+  color: $color-accent-cyan;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.profile-page {
+  .profile-bio { max-width: 52ch; margin-top: 0.8rem; color: $color-text-muted; line-height: 1.55; overflow-wrap: anywhere; }
+  .open-badge { margin-top: 0.8rem; }
+  .skill-list { margin-top: 0.8rem; }
+}
+
+.skills-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+
+  .check-line { margin: 0 !important; }
+  p { color: $color-text-dim; font-size: 0.85rem; line-height: 1.55; }
+}
+
+.submit-card .skills-skip { justify-content: center; margin-top: -0.6rem; }

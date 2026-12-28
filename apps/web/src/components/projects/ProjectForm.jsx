@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Check, Plus, Rocket, X } from 'lucide-react';
+import { Check, Rocket } from 'lucide-react';
 import { apiSend } from '../../lib/api';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { MarkdownField } from '../ui/MarkdownField';
 import { Screenshot } from '../ui/Screenshot';
+import { TagPicker } from '../ui/TagPicker';
 import { addTags, MAX_TAGS } from '../../lib/tags';
 import { PROJECT_ROLES, TECH_TAGS } from '@shared/index';
 
@@ -27,9 +28,7 @@ export const ProjectForm = ({ project }) => {
   });
   const [selectedTags, setSelectedTags] = useState(project?.tags ?? []);
   const [lookingFor, setLookingFor] = useState(project?.lookingFor ?? []);
-  const [otherOpen, setOtherOpen] = useState(false);
   const [otherText, setOtherText] = useState('');
-  const [tagError, setTagError] = useState('');
   const [imageFile, setImageFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -43,32 +42,15 @@ export const ProjectForm = ({ project }) => {
     setImageFile(e.target.files[0]);
   };
 
-  const handleOtherAdd = () => {
-    const { tags, error: problem } = addTags(selectedTags, otherText);
-    setTagError(problem || '');
-    if (problem) return;
-    setSelectedTags(tags);
-    setOtherText('');
-  };
-
   const handleRoleToggle = (role) =>
     setLookingFor(lookingFor.includes(role) ? lookingFor.filter(r => r !== role) : [...lookingFor, role]);
-
-  const handleTagToggle = (tag) => {
-    setTagError('');
-    if (selectedTags.includes(tag)) {
-      setSelectedTags(selectedTags.filter(t => t !== tag));
-    } else {
-      setSelectedTags([...selectedTags, tag]);
-    }
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!imageFile && !editing) return setError('Please upload a project screenshot.');
     if (imageFile?.size > 5 * 1024 * 1024) return setError('Choose a screenshot smaller than 5 MB.');
     // Include anything typed under Other but not added yet
-    const { tags, error: problem } = addTags(selectedTags, otherOpen ? otherText : '');
+    const { tags, error: problem } = addTags(selectedTags, otherText);
     if (problem) return setError(problem);
     if (tags.length === 0) return setError('Please select at least one tech tag.');
 
@@ -171,46 +153,17 @@ export const ProjectForm = ({ project }) => {
 
         <div className="form-group">
           <label>Tech stack <span className="optional">pick 1 to {MAX_TAGS}</span></label>
-          <div className="tags-grid">
-            {TECH_TAGS.map(tag => (
-              <button type="button" key={tag} className={`tag-chip ${selectedTags.includes(tag) ? 'active' : ''}`} onClick={() => handleTagToggle(tag)}>
-                {tag}
-              </button>
-            ))}
-            {selectedTags.filter(tag => !TECH_TAGS.includes(tag)).map(tag => (
-              <button type="button" key={tag} className="tag-chip active custom" onClick={() => handleTagToggle(tag)} aria-label={`Remove ${tag}`}>
-                {tag}
-                <X size={12} strokeWidth={2.5} />
-              </button>
-            ))}
-            <button type="button" className="tag-chip custom other" aria-expanded={otherOpen} onClick={() => setOtherOpen(!otherOpen)}>
-              <Plus size={12} strokeWidth={2.5} />
-              Other
-            </button>
-          </div>
-          {otherOpen && (
-            <div className="other-stack">
-              <div className="other-stack-row">
-                <input
-                  type="text"
-                  autoFocus
-                  aria-label="Other technologies"
-                  aria-describedby="other-stack-hint"
-                  value={otherText}
-                  onChange={(e) => setOtherText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter') return;
-                    e.preventDefault(); // Add it instead of sending the form
-                    handleOtherAdd();
-                  }}
-                  placeholder="e.g. Flutter; Firebase; Kotlin"
-                />
-                <button type="button" className="btn-add-stack" onClick={handleOtherAdd} disabled={!otherText.trim()}>Add</button>
-              </div>
-              <small id="other-stack-hint">Separate several with commas or semicolons, or add them one by one.</small>
-              {tagError && <small className="other-stack-error" role="alert">{tagError}</small>}
-            </div>
-          )}
+          <TagPicker
+            options={TECH_TAGS}
+            tags={selectedTags}
+            onChange={setSelectedTags}
+            text={otherText}
+            onTextChange={setOtherText}
+            max={MAX_TAGS}
+            noun="technologies"
+            inputLabel="Other technologies"
+            placeholder="e.g. Flutter; Firebase; Kotlin"
+          />
         </div>
 
         <div className="form-group">
