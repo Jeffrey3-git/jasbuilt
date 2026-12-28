@@ -2,7 +2,7 @@ import { prisma } from '../prisma/client.js';
 
 /**
  * Tells someone about something another person did. `source` is one of
- * { commentId }, { replyId } or { joinRequestId }; deleting it removes the
+ * { commentId }, { replyId }, { joinRequestId } or { teamRequestId }; deleting it removes the
  * notification too. A failure is only logged, so it never undoes the action itself.
  */
 export const notify = async (type, { to, from, ...source }) => {

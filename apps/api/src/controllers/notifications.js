@@ -10,7 +10,8 @@ const mine = (userId) => ({
   NOT: [
     { comment: { is: { OR: [hidden, { project: hidden }] } } },
     { reply: { is: { OR: [hidden, { thread: hidden }] } } },
-    { joinRequest: { is: hidden } }
+    { joinRequest: { is: hidden } },
+    { teamRequest: { is: hidden } }
   ]
 });
 
@@ -35,17 +36,19 @@ export const getNotifications = async (req, res, next) => {
         actor: { select: { username: true, name: true, avatarUrl: true } },
         comment: { select: { project: titled } },
         reply: { select: { thread: titled, parent: { select: { userId: true } } } },
-        joinRequest: { select: { role: true, project: titled } }
+        joinRequest: { select: { role: true, project: titled } },
+        teamRequest: { select: { teamPost: { select: { opportunity: titled } } } }
       }
     });
 
     res.status(200).json(
-      notifications.map(({ comment, reply, joinRequest, readAt, ...rest }) => ({
+      notifications.map(({ comment, reply, joinRequest, teamRequest, readAt, ...rest }) => ({
         ...rest,
         isNew: !readAt,
         role: joinRequest?.role,
         project: comment?.project ?? joinRequest?.project,
         thread: reply?.thread,
+        hackathon: teamRequest?.teamPost.opportunity,
         toMyReply: reply?.parent?.userId === req.user.id
       }))
     );

@@ -43,6 +43,8 @@ export const getReports = async (req, res, next) => {
         thread: { select: { id: true, title: true, body: true, author: authorSelect } },
         reply: { select: { id: true, content: true, threadId: true, user: authorSelect } },
         joinRequest: { select: { id: true, message: true, project: { select: { id: true } }, user: authorSelect } },
+        teamPost: { select: { id: true, note: true, needs: true, opportunityId: true, user: authorSelect } },
+        teamRequest: { select: { id: true, message: true, teamPost: { select: { opportunityId: true } }, user: authorSelect } },
         opportunity: {
           select: { id: true, title: true, description: true, organization: true, url: true, submittedBy: authorSelect }
         }
@@ -68,6 +70,8 @@ export const dismissReport = async (req, res, next) => {
         replyId: report.replyId,
         opportunityId: report.opportunityId,
         joinRequestId: report.joinRequestId,
+        teamPostId: report.teamPostId,
+        teamRequestId: report.teamRequestId,
         status: 'OPEN'
       },
       data: { status: 'DISMISSED', resolvedAt: new Date() }
@@ -78,7 +82,7 @@ export const dismissReport = async (req, res, next) => {
   }
 };
 
-// PATCH /api/admin/{projects,comments,threads,replies,requests}/:id — body: { hidden: boolean }
+// PATCH /api/admin/{projects,comments,threads,replies,requests,team-posts,team-requests}/:id — body: { hidden: boolean }
 const setHidden = (model, reportKey) => async (req, res, next) => {
   try {
     const { hidden } = req.body ?? {};
@@ -115,6 +119,8 @@ export const setCommentHidden = setHidden('comment', 'commentId');
 export const setThreadHidden = setHidden('thread', 'threadId');
 export const setReplyHidden = setHidden('reply', 'replyId');
 export const setJoinRequestHidden = setHidden('joinRequest', 'joinRequestId');
+export const setTeamPostHidden = setHidden('teamPost', 'teamPostId');
+export const setTeamRequestHidden = setHidden('teamRequest', 'teamRequestId');
 
 // GET /api/admin/projects?q=
 export const getProjects = async (req, res, next) => {

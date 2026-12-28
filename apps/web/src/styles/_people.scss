@@ -98,3 +98,34 @@
 }
 
 .submit-card .skills-skip { justify-content: center; margin-top: -0.6rem; }
+
+// Hackathon teams
+.team-mine {
+  margin-bottom: 3rem;
+
+  h2 { font-size: 1.3rem; }
+  > p { max-width: 60ch; margin-top: 0.5rem; color: $color-text-muted; line-height: 1.6; overflow-wrap: anywhere; }
+  .team-roles { margin-top: 0.8rem; }
+  .team-hint { font-size: 0.88rem; }
+  .team-hint a { color: $color-accent-cyan; }
+
+  .team-form { display: block; padding: 0; }
+  .team-form .team-actions { margin-top: 0; }
+  .team-form .submit-sub { margin-top: 0; font-size: 0.88rem; }
+}
+
+.team-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 1rem; }
+
+.team-roles {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+
+  > span { flex: 0 0 3.2rem; color: $color-text-dim; font-size: 0.82rem; }
+}
+
+.team-card {
+  .team-skills { color: $color-text-dim; font-size: 0.85rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .team-actions { position: relative; z-index: 1; margin-top: 0; justify-content: space-between; }
+  .team-asked { color: $color-accent-cyan; font-size: 0.88rem; font-weight: 600; }
+}

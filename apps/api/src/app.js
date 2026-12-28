@@ -14,7 +14,10 @@ import adminRoutes from './routes/admin.js';
 import { protect } from './middleware/auth.js';
 import { firstDayLimit } from './middleware/newAccount.js';
 import { readLimiter, writeLimiter } from './middleware/rateLimit.js';
-import { answerJoinRequest, getJoinRequests, withdrawJoinRequest } from './controllers/joinRequests.js';
+import {
+  answerJoinRequest, answerTeamRequest, getJoinRequests, withdrawJoinRequest, withdrawTeamRequest
+} from './controllers/joinRequests.js';
+import { askToTeamUp, closeTeamPost, getTeam, saveTeamPost } from './controllers/teams.js';
 import { getNotifications, getUnreadCount, markNotificationsRead } from './controllers/notifications.js';
 import { setCommentHelpful } from './controllers/comments.js';
 import { createReport } from './controllers/reports.js';
@@ -62,6 +65,12 @@ app.get('/api/news', getNews);
 app.post('/api/news', protect, suggestNews);
 app.get('/api/opportunities', getOpportunities);
 app.post('/api/opportunities', protect, firstDayLimit('opportunities'), createOpportunity);
+app.get('/api/opportunities/:id/team', protect, getTeam);
+app.put('/api/opportunities/:id/team', protect, saveTeamPost);
+app.delete('/api/opportunities/:id/team', protect, closeTeamPost);
+app.post('/api/team-posts/:id/requests', protect, askToTeamUp);
+app.patch('/api/team-requests/:id', protect, answerTeamRequest);
+app.delete('/api/team-requests/:id', protect, withdrawTeamRequest);
 app.use('/api/users', userRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.post('/api/reports', protect, createReport);

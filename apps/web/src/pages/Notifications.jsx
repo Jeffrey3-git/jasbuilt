@@ -21,6 +21,8 @@ const KINDS = {
   HELPFUL: ({ project }) => ({ text: 'found your feedback helpful on', title: project.title, to: `/projects/${project.id}` }),
   REQUEST: ({ project, role }) => ({ text: `offered to help as ${role} on`, title: project.title, to: '/requests' }),
   REQUEST_ACCEPTED: ({ project }) => ({ text: 'accepted your offer to help with', title: project.title, to: '/requests' }),
+  TEAM_REQUEST: ({ hackathon }) => ({ text: 'asked to team up for', title: hackathon.title, to: '/requests' }),
+  TEAM_ACCEPTED: ({ hackathon }) => ({ text: 'is now your teammate for', title: hackathon.title, to: '/requests' }),
 };
 
 export const Notifications = () => {
@@ -55,7 +57,7 @@ export const Notifications = () => {
       <PageHeader
         command="~/notifications"
         title="Notifications"
-        subtitle="Comments on your projects, replies to you, and offers to help."
+        subtitle="Comments on your projects, replies to you, offers to help and hackathon teams."
       />
 
       {error ? (

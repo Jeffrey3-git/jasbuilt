@@ -1,5 +1,6 @@
 import { prisma } from '../prisma/client.js';
 import { cleanUrl } from '../services/links.js';
+import { lookingCount } from './teams.js';
 
 const PAGE_SIZE = 20;
 const REVIEW_SIZE = 50;
@@ -95,11 +96,12 @@ export const getOpportunities = async (req, res, next) => {
       take: PAGE_SIZE + 1, // One extra tells us whether there is another page
       select: {
         id: true, title: true, organization: true, type: true, field: true, location: true, description: true,
-        url: true, tags: true, deadline: true, eventDate: true, createdAt: true
+        url: true, tags: true, deadline: true, eventDate: true, createdAt: true, _count: lookingCount
       }
     });
 
-    res.json({ opportunities: found.slice(0, PAGE_SIZE), hasMore: found.length > PAGE_SIZE });
+    const opportunities = found.slice(0, PAGE_SIZE).map(({ _count, ...item }) => ({ ...item, lookingForTeam: _count.teamPosts }));
+    res.json({ opportunities, hasMore: found.length > PAGE_SIZE });
   } catch (error) {
     next(error);
   }
